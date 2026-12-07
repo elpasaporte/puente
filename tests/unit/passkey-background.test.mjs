@@ -445,6 +445,18 @@ describe('onPasskeyConnect', () => {
     });
 });
 
+describe('passkeyTimeout', () => {
+    test.each([
+        ['no timeout', undefined, 5 * 60 * 1000],
+        ['a short timeout', 60000, 5 * 60 * 1000],
+        ['a timeout in the range', 7 * 60 * 1000, 7 * 60 * 1000],
+        ['a long timeout', 60 * 60 * 1000, 10 * 60 * 1000],
+        ['a timeout that is not an integer', '600000', 5 * 60 * 1000],
+    ])('bounds %s', (_, timeout, expected) => {
+        expect(passkey.passkeyTimeout({ ...options, timeout })).toBe(expected);
+    });
+});
+
 describe('passkey picker', () => {
     const candidates = [
         { id: 'AQID', entry: 'passkeys/example.com/alice', user_name: 'alice', user_display_name: 'Alice', x: 1 },
@@ -546,6 +558,42 @@ describe('passkey picker', () => {
         await flush();
         expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'error', name: 'NotAllowedError' });
         expect(nativePorts).toHaveLength(1);
+    });
+
+    test('declines when the timeout of the ceremony passes', async () => {
+        const picker = await startPicker();
+        await vi.advanceTimersByTimeAsync(5 * 60 * 1000 - 1);
+        expect(picker.port.postMessage).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(1);
+        expect(browser.windows.remove).toHaveBeenCalledWith(7);
+        expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'error', name: 'NotAllowedError' });
+        expect(nativePorts).toHaveLength(1);
+    });
+
+    test('closes a window that opens after the timeout passed', async () => {
+        let opened;
+        browser.windows.create.mockReturnValue(
+            new Promise((resolve) => {
+                opened = resolve;
+            })
+        );
+        const picker = await startPicker();
+        await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+        expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'error', name: 'NotAllowedError' });
+
+        opened({ id: 7 });
+        await flush();
+        expect(browser.windows.remove).toHaveBeenCalledWith(7);
+    });
+
+    test('stops the timer once answered', async () => {
+        const picker = await startPicker();
+        await pick(picker, 'PASSKEY_FALLBACK');
+        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+        expect(picker.port.postMessage).toHaveBeenCalledTimes(1);
+        expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'fallback' });
     });
 
     test('logs a window that can not be closed', async () => {

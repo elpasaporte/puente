@@ -16,6 +16,10 @@ const PASSKEY_ERROR_NAMES = [
 ];
 const PASSKEY_FALLBACK = Object.freeze({ outcome: 'fallback' });
 const PASSKEY_NOT_ALLOWED = Object.freeze({ outcome: 'error', name: 'NotAllowedError' });
+// gopass-jsonapi bounds a ceremony to the timeout of the options, but to
+// no less than 5 and no more than 10 minutes.
+const PASSKEY_MIN_TIMEOUT = 5 * 60 * 1000;
+const PASSKEY_MAX_TIMEOUT = 10 * 60 * 1000;
 
 // The secure contexts the extension can match. Scripts only run in the top
 // frame, so the page and the origin it reports are the same document.
@@ -111,9 +115,17 @@ function handleCreate(ceremony, origin, options) {
     return _sendCeremonyMessage(ceremony, { type: 'passkeyCreate', origin, options }).then(passkeyOutcome);
 }
 
+// Returns how long a ceremony may take, in milliseconds, as gopass-jsonapi
+// counts it.
+function passkeyTimeout(options) {
+    const timeout = Number.isInteger(options.timeout) ? options.timeout : 0;
+    return Math.min(Math.max(timeout, PASSKEY_MIN_TIMEOUT), PASSKEY_MAX_TIMEOUT);
+}
+
 // Lets the user pick one of several passkeys in a popup window. Resolves
-// with { credentialId } or with the outcome for the page.
-function choosePasskey(ceremony, origin, credentials) {
+// with { credentialId } or with the outcome for the page. The window is
+// closed and the call declined when the timeout of the ceremony passes.
+function choosePasskey(ceremony, origin, credentials, timeout) {
     const url = `${browser.runtime.getURL('passkey.html')}?request=${ceremony.request}`;
     return new Promise((resolve) => {
         let windowId;
@@ -124,7 +136,12 @@ function choosePasskey(ceremony, origin, credentials) {
                 settle(PASSKEY_NOT_ALLOWED);
             }
         };
+        const timer = setTimeout(() => {
+            settle(PASSKEY_NOT_ALLOWED);
+            ceremony.cancel();
+        }, timeout);
         const settle = (result) => {
+            clearTimeout(timer);
             browser.windows.onRemoved.removeListener(onRemoved);
             ceremony.picker = null;
             resolve(result);
@@ -178,7 +195,7 @@ function handleGet(ceremony, origin, options) {
             if (query.credentials.length === 1) {
                 return { credentialId: query.credentials[0].id };
             }
-            return choosePasskey(ceremony, origin, query.credentials);
+            return choosePasskey(ceremony, origin, query.credentials, passkeyTimeout(options));
         })
         .then((choice) => {
             if (!choice.credentialId) {
@@ -327,6 +344,7 @@ try {
         sendNativePasskeyMessage,
         passkeyOriginFromSender,
         passkeyOutcome,
+        passkeyTimeout,
         onPasskeyConnect,
         processPasskeyPickerMessage,
         syncPasskeyScripts,
