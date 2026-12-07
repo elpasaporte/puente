@@ -228,22 +228,34 @@ function _handlePasskeyRequest(port, message) {
         return Promise.resolve(PASSKEY_FALLBACK);
     }
 
-    return getSettings().then((settings) => {
-        if (!settings.passkeys || pendingPasskey) {
-            return PASSKEY_FALLBACK;
+    // The page can cancel the call before the settings are read. No
+    // ceremony is started then.
+    let disconnected = false;
+    let ceremony = null;
+    const onDisconnect = () => {
+        disconnected = true;
+        if (ceremony) {
+            _cancelCeremony(ceremony);
         }
-        // The handler sets ceremony.cancel before the port can disconnect.
-        const ceremony = { request: crypto.randomUUID() };
-        const onDisconnect = () => _cancelCeremony(ceremony);
-        pendingPasskey = ceremony;
-        port.onDisconnect.addListener(onDisconnect);
-        return new Promise((resolve) => resolve(handler(ceremony, origin, options))).finally(() => {
+    };
+    port.onDisconnect.addListener(onDisconnect);
+
+    return getSettings()
+        .then((settings) => {
+            if (disconnected || !settings.passkeys || pendingPasskey) {
+                return PASSKEY_FALLBACK;
+            }
+            // The handler sets ceremony.cancel before the port can disconnect.
+            ceremony = { request: crypto.randomUUID() };
+            pendingPasskey = ceremony;
+            return handler(ceremony, origin, options);
+        })
+        .finally(() => {
             port.onDisconnect.removeListener(onDisconnect);
-            if (pendingPasskey === ceremony) {
+            if (ceremony && pendingPasskey === ceremony) {
                 pendingPasskey = null;
             }
         });
-    });
 }
 
 function onPasskeyConnect(port) {

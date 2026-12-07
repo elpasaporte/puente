@@ -406,6 +406,19 @@ describe('onPasskeyConnect', () => {
         expect(await outcome({ kind: 'create', options })).toEqual({ outcome: 'credential', credential });
     });
 
+    test('starts no ceremony if the page goes away before the settings are read', async () => {
+        answerNative({ credential });
+        const port = makePort('gopassbridge-passkey', sender);
+        passkey.onPasskeyConnect(port);
+        port.onMessage.emit({ kind: 'create', options });
+        port.onDisconnect.emit(port);
+        await flush();
+
+        expect(browser.runtime.connectNative).not.toHaveBeenCalled();
+        expect(port.onDisconnect.hasListeners()).toBe(false);
+        expect(await outcome({ kind: 'create', options })).toEqual({ outcome: 'credential', credential });
+    });
+
     test('keeps the newer request when a cancelled one ends', async () => {
         answerNative(NO_ANSWER, NO_ANSWER, { credential });
         const first = await request({ kind: 'create', options });
