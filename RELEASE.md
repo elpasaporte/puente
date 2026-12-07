@@ -8,4 +8,4 @@ A tag `vX.Y.Z` releases puente. The workflow `.github/workflows/release.yml` che
 4. Commit as `chore: release X.Y.Z` and push to `main`.
 5. Tag and push: `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
 
-Signing needs two repository secrets from an addons.mozilla.org API key (Tools, Manage API Keys, on the developer hub): `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Keep the key in gopass at `token/mozilla/addons-elpasaporte` and set the secrets from there.
+Signing needs two repository secrets from an addons.mozilla.org API key (Tools, Manage API Keys, on the developer hub): `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. The key is in gopass at `token/mozilla/addons` (the secret on the first line, the issuer as `jwt-issuer`); set the secrets from there.
