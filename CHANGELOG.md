@@ -1,3 +1,8 @@
+## 2.2.1 / 2026-12-07
+
+* The settings page opens in its own tab, keeps the glass design in Firefox, fits a narrow window, and its switches no longer slide as it opens
+* The first release of puente on GitHub: 2.2.0 waited too long in Mozilla's review queue and was not published
+
 ## 2.2.0 / 2026-12-07
 
 * The first release of puente, El Pasaporte's fork of gopassbridge
