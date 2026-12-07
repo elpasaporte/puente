@@ -5,7 +5,6 @@
 // sent to gopass-jsonapi is taken from the browser, never from the page.
 
 const PASSKEY_PORT_NAME = 'gopassbridge-passkey';
-const PASSKEY_NATIVE_APP = 'com.justwatch.gopass';
 const PASSKEY_ERROR_NAMES = [
     'NotAllowedError',
     'InvalidStateError',
@@ -46,7 +45,7 @@ let pendingPasskey = null;
 // cancelled: the host takes its consent dialog down when the port closes.
 function sendNativePasskeyMessage(message) {
     console.log('Sending passkey request', message.type, message.origin);
-    const port = browser.runtime.connectNative(PASSKEY_NATIVE_APP);
+    const port = browser.runtime.connectNative(NATIVE_APP);
     const promise = new Promise((resolve) => {
         port.onMessage.addListener((response) => {
             port.disconnect();

@@ -17,6 +17,9 @@ globalThis.LAST_DETAIL_VIEW_PREFIX = 'LAST_DETAIL_VIEW_';
 
 const REQUIRED_GOPASS_VERSION = [1, 8, 5];
 
+// The native messaging host of gopass-jsonapi.
+const NATIVE_APP = 'com.justwatch.gopass';
+
 let versionOK;
 
 function checkVersion() {
@@ -51,9 +54,8 @@ function getSettings() {
 }
 
 function sendNativeAppMessage(message) {
-    const app = 'com.justwatch.gopass';
     console.log(JSON.stringify(message));
-    return browser.runtime.sendNativeMessage(app, message);
+    return browser.runtime.sendNativeMessage(NATIVE_APP, message);
 }
 
 function logError(error) {
