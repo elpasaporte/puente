@@ -199,5 +199,9 @@
   "passkeyPickerFallbackButton": {
     "message": "Use another passkey or security key",
     "description": "Button in the passkey picker window that hands the request to the browser"
+  },
+  "optionsPasskeysLabel": {
+    "message": "Use passkeys from gopass to sign in and register on websites (needs gopass-jsonapi 1.17.6 or newer and a graphical pinentry; reload open pages after changing)",
+    "description": "Label of passkeys checkbox in options"
   }
 }

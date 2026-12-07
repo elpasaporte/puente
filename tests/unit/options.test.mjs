@@ -47,6 +47,13 @@ describe('Init', () => {
         expect(browser.storage.sync.set.mock.calls).toEqual([[{ markfields: true }]]);
     });
 
+    test('Saves the passkeys checkbox', async () => {
+        await options.init();
+        expect(document.getElementById('passkeys').checked).toBe(false);
+        document.getElementById('passkeys').click();
+        expect(browser.storage.sync.set.mock.calls).toEqual([[{ passkeys: true }]]);
+    });
+
     test('Handles missing clear button safely', async () => {
         document.getElementById('clear').remove();
         await options.init();

@@ -58,6 +58,19 @@ In most cases it is enough to run `gopass-jsonapi configure` and follow the tuto
 More details about Native Messaging can be found in the [Chrome](https://developer.chrome.com/apps/nativeMessaging)
 and [MDN](https://developer.mozilla.org/en-US/Add-ons/WebExtensions/Native_messaging) documentation.
 
+### Passkeys
+
+Gopass Bridge can sign in and register on websites with passkeys stored in gopass. The option "Use passkeys from gopass" in the extension settings turns this on; it is off by default.
+
+It needs:
+
+* `gopass-jsonapi` 1.17.6 or newer. An older version can not answer passkey requests, and the browser handles them as before.
+* A graphical `pinentry`. `gopass-jsonapi` asks you to confirm every new passkey and every sign-in with it; neither the website nor the extension can skip this.
+
+When the option is on, the extension answers `navigator.credentials.create()` and `navigator.credentials.get()` on secure top-level pages. If gopass has no passkey for a site, or the site asks for something gopass does not offer (a security key, for example), the browser handles the request as usual. If gopass has several passkeys for a site, a window lets you pick the account. Pages inside frames and passkey suggestions in the autofill of login fields (conditional mediation) always use the browser. Reload open pages after you change the option.
+
+See the [gopass documentation](https://github.com/gopasspw/gopass/blob/master/docs/commands/passkey.md) for how gopass stores passkeys.
+
 ### Change default shortcut
 
 On firefox, you can change the shortcut via "manage extension shortcut" in the extension menu. 
