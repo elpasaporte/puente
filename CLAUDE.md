@@ -29,6 +29,7 @@ pnpm vectors <formato checkout or commit>
 - **A release is a tag `vX.Y.Z`.** Mozilla signs the Firefox package on the unlisted channel with the secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, and installed copies update from the `updates.json` of the newest GitHub release. Firefox only updates to a higher version.
 - **Passkeys stay byte-compatible with gopass 1.17.6.** `tests/vectors/gopass-1.17.6.json` is a pinned copy of formato's vectors, and `VECTORS_REF` names the formato commit. Never edit either by hand: `pnpm vectors` writes both, and CI compares the copy with formato's file. `.gitattributes` keeps its line ends on Windows.
 - **The passkey interception is off by default** (option "Use passkeys from gopass"), and it leaves to the browser every call it cannot answer safely: an opaque origin, a document without focus, a call the page cancelled, options it would have to convert.
+- **The settings page and the popup keep the glass design.** The settings page opens in its own tab (`open_in_tab`), no manifest sets `browser_style` to true (Firefox would add its own form styles), and the page never scrolls sideways in a narrow window; `tests/unit/manifests.test.mjs` checks the manifests. Look at a change in light and dark mode, at a narrow and a wide window.
 - **Tests import the extension by relative path** (`../../web-extension/...`).
 - **gopassbridge's own README stays below puente's part of `README.md`**, as upstream wrote it.
 - **Public repository.** Never commit a store entry, a real passkey, a key, the AMO credentials or `chrome.pem`.
