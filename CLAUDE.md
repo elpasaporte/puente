@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository.
+
+## What this is
+
+puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte): a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) with gopass passkeys and a glass design. It talks to gopass through the native-messaging host `com.justwatch.gopass` (`gopass-jsonapi`), which the tap's `puente-host` formula installs. The fork `1995parham/gopassbridge` is a separate repository, kept for pull requests to upstream; this repository is not in its fork network.
+
+The code is plain JavaScript in `web-extension/`, with no build step and no third-party library except the vendored `webextension-polyfill`, so the installed extension stays reviewable. `manifests/` holds the Chrome (Manifest V3, a service worker) and Firefox (Manifest V2, background scripts) manifests; `make develop` and `make package` copy one of them with `web-extension/` into `chrome/`, `firefox/`, `chrome-release/` and `firefox-release/`, which are build output.
+
+## Commands
+
+```bash
+pnpm install
+npm run lint:biome      # Biome, warnings are errors
+make package            # format, then the release folders
+npm test                # Biome, web-ext lint of firefox-release, vitest with coverage
+npm run test:e2e        # Playwright in Docker
+make run-firefox        # a temporary Firefox with the development build
+pnpm vectors <formato checkout or commit>
+```
+
+`npm test` lints `firefox-release/`, so run `make package` first. vitest needs Node 22 or newer.
+
+## Rules that matter
+
+- **The Firefox ID is `puente@elpasaporte.github.io`.** The tap's `puente-setup` allows it in the Firefox host manifest, beside gopassbridge's ID; change both together, or Firefox refuses the host.
+- **One version in four places.** `manifests/*.json` and `package.json` carry the same version; the release workflow fails on a tag that disagrees. RELEASE.md has the steps.
+- **A release is a tag `vX.Y.Z`.** Mozilla signs the Firefox package on the unlisted channel with the secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, and installed copies update from the `updates.json` of the newest GitHub release. Firefox only updates to a higher version.
+- **Passkeys stay byte-compatible with gopass 1.17.6.** `tests/vectors/gopass-1.17.6.json` is a pinned copy of formato's vectors, and `VECTORS_REF` names the formato commit. Never edit either by hand: `pnpm vectors` writes both, and CI compares the copy with formato's file. `.gitattributes` keeps its line ends on Windows.
+- **The passkey interception is off by default** (option "Use passkeys from gopass"), and it leaves to the browser every call it cannot answer safely: an opaque origin, a document without focus, a call the page cancelled, options it would have to convert.
+- **Tests import the extension by relative path** (`../../web-extension/...`).
+- **gopassbridge's own README stays below puente's part of `README.md`**, as upstream wrote it.
+- **Public repository.** Never commit a store entry, a real passkey, a key, the AMO credentials or `chrome.pem`.
