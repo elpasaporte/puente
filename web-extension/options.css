@@ -1,61 +1,107 @@
-@media (prefers-color-scheme: light) {
-    :root {
-        --background-color: #fff;
-        --text-color: #000;
-        --link-color: #004650;
-    }
-}
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background-color: #23222b;
-        --text-color: #ddd;
-        --link-color: #bde;
-    }
-}
+/* The options page; the shared look is in theme.css. */
 
 body {
     min-width: 600px;
+    font-size: 14px;
 }
 
-body,
-input {
-    background-color: var(--background-color);
-    color: var(--text-color);
+.container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
-a {
-    color: var(--link-color);
+.app-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.container > label {
-    display: block;
+.app-bar img {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
 }
 
-.container > * {
-    margin: 12px 0;
+.app-bar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.card {
+    padding: 18px 20px;
+}
+
+.card h2 {
+    display: flex;
+    align-items: center;
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+/* A switch on the right of its description */
+
+.setting {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    cursor: pointer;
+    border-bottom: 1px solid var(--field-edge);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 0;
+}
+
+.field span {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+}
+
+ul {
+    margin: 0;
+    padding-left: 18px;
 }
 
 li {
-    line-height: 2;
+    line-height: 1.8;
+}
+
+.changelog {
+    color: var(--text-muted);
+    font-size: 13px;
 }
 
 #savingindicator {
     display: inline-block;
-    width: 20px;
-    height: 20px;
-    margin-left: 20px;
-    mask-image: url('icons/si-glyph-checked.svg');
-    -webkit-mask-image: url('icons/si-glyph-checked.svg');
-    background-color: limegreen;
+    width: 16px;
+    height: 16px;
+    margin-left: 10px;
+    mask: url('icons/si-glyph-checked.svg') center / contain no-repeat;
+    -webkit-mask: url('icons/si-glyph-checked.svg') center / contain no-repeat;
+    background-color: var(--success);
     opacity: 0;
-    transition: all ease-out 1s;
+    transition: opacity ease-out 1s;
 }
 
 #savingindicator.saved {
     opacity: 1;
     transition: none;
-}
-
-#clear {
-    height: 32px;
 }
