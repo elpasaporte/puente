@@ -35,9 +35,4 @@ export default defineConfig({
       },
     },
   },
-  resolve: {
-    alias: {
-      'gopassbridge/web-extension': '/web-extension',
-    },
-  },
 });

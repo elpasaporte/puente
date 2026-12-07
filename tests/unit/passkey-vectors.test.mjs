@@ -23,7 +23,7 @@ beforeEach(async () => {
     vi.stubGlobal('PublicKeyCredential', PublicKeyCredentialStub);
     vi.stubGlobal('AuthenticatorAttestationResponse', AuthenticatorAttestationResponseStub);
     vi.stubGlobal('AuthenticatorAssertionResponse', AuthenticatorAssertionResponseStub);
-    page = await import('gopassbridge/web-extension/passkey-page.js');
+    page = await import('../../web-extension/passkey-page.js');
 });
 
 function hex(buffer) {
@@ -81,6 +81,11 @@ function creationOptions(json) {
         user: { ...options.user, id: toBuffer(options.user.id) },
     };
 }
+
+// Every other test runs over the file's members: a missing one would pass in silence.
+test('the vectors hold every algorithm gopass makes', () => {
+    expect(Object.keys(vectors).sort()).toEqual(['ES256', 'EdDSA', 'RS256']);
+});
 
 describe.each(Object.entries(vectors))('gopass 1.17.6 %s', (algorithm, vector) => {
     describe('passkey line', () => {

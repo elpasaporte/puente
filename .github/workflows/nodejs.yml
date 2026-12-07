@@ -28,6 +28,14 @@ jobs:
 
       - run: pnpm install
 
+      # The pinned copy must be formato's file at VECTORS_REF, byte for byte.
+      - name: The passkey vectors are formato's
+        shell: bash
+        run: |
+          ref=$(cat tests/vectors/VECTORS_REF)
+          curl -fsSL "https://raw.githubusercontent.com/elpasaporte/formato/$ref/vectors/gopass-1.17.6.json" \
+            | cmp - tests/vectors/gopass-1.17.6.json
+
       - run: npm run lint:biome
 
       - run: make package  # Includes auto-formatting, so we run "lint:biome" check before
