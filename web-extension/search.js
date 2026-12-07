@@ -91,12 +91,25 @@ function searchHost(host) {
     return _doSearch(host, true);
 }
 
+// Chrome lets extension pages load images only from the extension
+// (default-src 'self'), so the icon comes from Chrome's own favicon cache
+// (the "favicon" permission) and the popup sends no request to the site.
+// Firefox has no such policy for images and shows the tab's icon.
 function _faviconUrl() {
+    if (isChrome() && /^https?:/.test(currentPageUrl || '')) {
+        return `${browser.runtime.getURL('_favicon/')}?pageUrl=${_cssUrlEscape(currentPageUrl)}&size=32`;
+    }
     if (currentTabFavIconUrl && currentTabFavIconUrl.indexOf(urlDomain(currentPageUrl)) > -1) {
-        return currentTabFavIconUrl;
+        return _cssUrlEscape(currentTabFavIconUrl, true);
     }
 
     return 'icons/si-glyph-key-2.svg';
+}
+
+// The URL goes inside url('...') in a style attribute: a quote or a parenthesis must not end it.
+function _cssUrlEscape(url, keepUrl = false) {
+    const encoded = keepUrl ? url : encodeURIComponent(url);
+    return encoded.replace(/['()\\]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
 }
 
 function _displaySearchResults(response, isHostQuery) {

@@ -66,6 +66,7 @@
 
   "permissions": [
     "activeTab",
+    "favicon",
     "storage",
     "nativeMessaging",
     "notifications",

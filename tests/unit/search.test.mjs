@@ -36,6 +36,10 @@ describe('search method', () => {
         vi.stubGlobal('currentTabId', 42);
         vi.stubGlobal('currentPageUrl', 'http://host.test');
         vi.stubGlobal('currentTabFavIconUrl', null);
+        vi.stubGlobal(
+            'isChrome',
+            vi.fn(() => false)
+        );
         vi.stubGlobal('searchedUrl', null);
 
         search = await import('../../web-extension/search.js');
@@ -323,6 +327,36 @@ describe('search method', () => {
                     },
                     search._onEntryAction,
                 ]);
+            });
+
+            test('escapes a quote in the favicon URL', async () => {
+                vi.stubGlobal('currentTabFavIconUrl', "http://host.test/fav'.ico");
+                sendNativeAppMessage.mockResolvedValueOnce(['some/entry']);
+                await search.searchHost('mih');
+                expect(createButtonWithCallback.mock.calls[0][0].style).toBe(
+                    "background-image: url('http://host.test/fav%27.ico')"
+                );
+            });
+
+            test('takes the favicon from the cache of Chrome', async () => {
+                isChrome.mockReturnValue(true);
+                vi.stubGlobal('currentPageUrl', "https://host.test/a'b");
+                sendNativeAppMessage.mockResolvedValueOnce(['some/entry']);
+                await search.searchHost('mih');
+                expect(createButtonWithCallback.mock.calls[0][0].style).toBe(
+                    "background-image: url('chrome-extension://mock-id/_favicon/?pageUrl=https%3A%2F%2Fhost.test%2Fa%27b&size=32')"
+                );
+            });
+
+            test('keeps the key icon in Chrome for a page that is not on the web', async () => {
+                isChrome.mockReturnValue(true);
+                vi.stubGlobal('currentPageUrl', 'chrome://settings');
+                vi.stubGlobal('currentTabFavIconUrl', null);
+                sendNativeAppMessage.mockResolvedValueOnce(['some/entry']);
+                await search.searchHost('mih');
+                expect(createButtonWithCallback.mock.calls[0][0].style).toBe(
+                    "background-image: url('icons/si-glyph-key-2.svg')"
+                );
             });
 
             test('does not set favicon if matching for normal query', async () => {
