@@ -96,7 +96,7 @@ function searchHost(host) {
 // (the "favicon" permission) and the popup sends no request to the site.
 // Firefox has no such policy for images and shows the tab's icon.
 function _faviconUrl() {
-    if (isChrome() && /^https?:/.test(currentPageUrl || '')) {
+    if (isChrome() && /^https?:/.test(currentPageUrl)) {
         return `${browser.runtime.getURL('_favicon/')}?pageUrl=${_cssUrlEscape(currentPageUrl)}&size=32`;
     }
     if (currentTabFavIconUrl && currentTabFavIconUrl.indexOf(urlDomain(currentPageUrl)) > -1) {
