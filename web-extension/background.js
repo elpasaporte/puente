@@ -225,6 +225,8 @@ function initBackground() {
         { urls: ['<all_urls>'] },
         isChrome() ? ['asyncBlocking'] : ['blocking']
     );
+
+    initPasskeys();
 }
 
 initBackground();

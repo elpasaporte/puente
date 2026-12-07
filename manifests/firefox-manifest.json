@@ -44,6 +44,7 @@
       "vendor/browser-polyfill.js",
       "generic.js",
       "i18n.js",
+      "passkey-background.js",
       "background.js"
     ]
   },

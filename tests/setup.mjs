@@ -14,6 +14,13 @@ beforeEach(() => {
             sendNativeMessage: vi.fn(),
             getManifest: vi.fn(() => ({ version: '1.0.0' })),
             getURL: vi.fn((path) => `chrome-extension://mock-id/${path}`),
+            id: 'mock-id',
+            connect: vi.fn(),
+            connectNative: vi.fn(),
+            onConnect: {
+                addListener: vi.fn(),
+                removeListener: vi.fn(),
+            },
         },
         tabs: {
             query: vi.fn(),

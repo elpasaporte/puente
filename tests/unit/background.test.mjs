@@ -10,6 +10,7 @@ let isChromeMock;
 let openURLMock;
 let makeAbsoluteMock;
 let getPopupUrlMock;
+let initPasskeysMock;
 let background;
 
 describe('background', () => {
@@ -38,6 +39,9 @@ describe('background', () => {
         getPopupUrlMock = vi.fn(() => 'http://localhost.test/');
         vi.stubGlobal('getPopupUrl', getPopupUrlMock);
 
+        initPasskeysMock = vi.fn();
+        vi.stubGlobal('initPasskeys', initPasskeysMock);
+
         background = await import('gopassbridge/web-extension/background.js');
     });
 
@@ -48,7 +52,10 @@ describe('background', () => {
         });
 
         test('registers message processors', () => {
+            initPasskeysMock.mockClear();
             background.initBackground();
+
+            expect(initPasskeysMock).toHaveBeenCalledTimes(1);
 
             expect(browser.runtime.onMessage.addListener).toHaveBeenCalledTimes(1);
             expect(browser.webRequest.onAuthRequired.addListener).toHaveBeenNthCalledWith(

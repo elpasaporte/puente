@@ -183,5 +183,13 @@
   "extensionLocale": {
     "message": "de",
     "description": "The language code of this locale file"
+  },
+  "passkeyWarningMessage": {
+    "message": "Der Passkey wurde in gopass gespeichert, aber gopass hat danach einen Fehler gemeldet:",
+    "description": "Notification when gopass stored a passkey but could not sync it; the reason is appended"
+  },
+  "passkeyErrorMessage": {
+    "message": "Die Anmeldung mit einem Passkey aus gopass ist fehlgeschlagen:",
+    "description": "Notification when a passkey request failed; the reason is appended"
   }
 }

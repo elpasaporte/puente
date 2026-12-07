@@ -1,0 +1,175 @@
+'use strict';
+
+// Answers the WebAuthn calls of web pages with passkeys stored in gopass.
+// The content script passkey-content.js opens a port per call. The origin
+// sent to gopass-jsonapi is taken from the browser, never from the page.
+
+const PASSKEY_PORT_NAME = 'gopassbridge-passkey';
+const PASSKEY_NATIVE_APP = 'com.justwatch.gopass';
+const PASSKEY_ERROR_NAMES = [
+    'NotAllowedError',
+    'InvalidStateError',
+    'SecurityError',
+    'NotSupportedError',
+    'UnknownError',
+    'TypeError',
+];
+const PASSKEY_FALLBACK = Object.freeze({ outcome: 'fallback' });
+
+// The ceremony in progress. There is only one at a time, so that a page can
+// not queue consent dialogs.
+let pendingPasskey = null;
+
+// Sends one request to gopass-jsonapi over its own port, so that it can be
+// cancelled: the host takes its consent dialog down when the port closes.
+function sendNativePasskeyMessage(message) {
+    console.log('Sending passkey request', message.type, message.origin);
+    const port = browser.runtime.connectNative(PASSKEY_NATIVE_APP);
+    const promise = new Promise((resolve) => {
+        port.onMessage.addListener((response) => {
+            port.disconnect();
+            resolve(response);
+        });
+        port.onDisconnect.addListener(() => {
+            resolve({ error: 'gopass-jsonapi closed the connection without an answer' });
+        });
+    });
+    port.postMessage(message);
+    return { promise, cancel: () => port.disconnect() };
+}
+
+function _isLoopbackHost(hostname) {
+    return (
+        hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1' || hostname === '[::1]'
+    );
+}
+
+// Returns the origin of the document that made the call, or null if the
+// call must not be answered with a passkey from gopass.
+function passkeyOriginFromSender(sender) {
+    if (!sender || sender.id !== browser.runtime.id || !sender.tab || sender.frameId !== 0) {
+        return null;
+    }
+    let url;
+    try {
+        url = new URL(sender.origin ?? new URL(sender.url).origin);
+    } catch (_) {
+        return null;
+    }
+    if (url.protocol === 'https:' || (url.protocol === 'http:' && _isLoopbackHost(url.hostname))) {
+        return url.origin;
+    }
+    return null;
+}
+
+// Maps a response of gopass-jsonapi to the outcome for the page. The error
+// text never reaches the page: it can tell which accounts exist.
+function passkeyOutcome(response) {
+    if (response.credential) {
+        if (response.warning) {
+            showNotificationOnSetting(`${browser.i18n.getMessage('passkeyWarningMessage')} ${response.warning}`);
+        }
+        return { outcome: 'credential', credential: response.credential };
+    }
+
+    console.log('Passkey request failed', response.error);
+    if (response.fallback === true || !response.error_name) {
+        return PASSKEY_FALLBACK;
+    }
+    const name = PASSKEY_ERROR_NAMES.includes(response.error_name) ? response.error_name : 'NotAllowedError';
+    if (name === 'UnknownError' || name === 'SecurityError') {
+        showNotificationOnSetting(`${browser.i18n.getMessage('passkeyErrorMessage')} ${response.error}`);
+    }
+    return { outcome: 'error', name };
+}
+
+function _sendCeremonyMessage(ceremony, message) {
+    const { promise, cancel } = sendNativePasskeyMessage(message);
+    ceremony.cancel = cancel;
+    return promise;
+}
+
+function handleCreate(ceremony, origin, options) {
+    return _sendCeremonyMessage(ceremony, { type: 'passkeyCreate', origin, options }).then(passkeyOutcome);
+}
+
+function handleGet(ceremony, origin, options) {
+    return _sendCeremonyMessage(ceremony, { type: 'passkeyQuery', origin, options }).then((query) => {
+        if (!Array.isArray(query.credentials)) {
+            return passkeyOutcome(query);
+        }
+        if (query.credentials.length !== 1) {
+            return PASSKEY_FALLBACK;
+        }
+        const message = { type: 'passkeyGet', origin, options, credential_id: query.credentials[0].id };
+        return _sendCeremonyMessage(ceremony, message).then(passkeyOutcome);
+    });
+}
+
+function _cancelCeremony(ceremony) {
+    console.log('Passkey request cancelled by the page');
+    ceremony.cancel();
+    pendingPasskey = null;
+}
+
+function _handlePasskeyRequest(port, message) {
+    const origin = passkeyOriginFromSender(port.sender);
+    const { kind, options } = message ?? {};
+    const handler = kind === 'create' ? handleCreate : kind === 'get' ? handleGet : null;
+    if (!origin || !handler || typeof options !== 'object' || options === null) {
+        return Promise.resolve(PASSKEY_FALLBACK);
+    }
+
+    return getSettings().then((settings) => {
+        if (!settings.passkeys || pendingPasskey) {
+            return PASSKEY_FALLBACK;
+        }
+        // The handler sets ceremony.cancel before the port can disconnect.
+        const ceremony = {};
+        const onDisconnect = () => _cancelCeremony(ceremony);
+        pendingPasskey = ceremony;
+        port.onDisconnect.addListener(onDisconnect);
+        return new Promise((resolve) => resolve(handler(ceremony, origin, options))).finally(() => {
+            port.onDisconnect.removeListener(onDisconnect);
+            if (pendingPasskey === ceremony) {
+                pendingPasskey = null;
+            }
+        });
+    });
+}
+
+function onPasskeyConnect(port) {
+    if (port.name !== PASSKEY_PORT_NAME) {
+        return;
+    }
+    const onMessage = (message) => {
+        port.onMessage.removeListener(onMessage);
+        _handlePasskeyRequest(port, message)
+            .catch((error) => {
+                console.log('Passkey request failed', error);
+                return PASSKEY_FALLBACK;
+            })
+            .then((outcome) => {
+                try {
+                    port.postMessage(outcome);
+                } catch (_) {
+                    // The page went away.
+                }
+            });
+    };
+    port.onMessage.addListener(onMessage);
+}
+
+function initPasskeys() {
+    browser.runtime.onConnect.addListener(onPasskeyConnect);
+}
+
+try {
+    module.exports = {
+        sendNativePasskeyMessage,
+        passkeyOriginFromSender,
+        passkeyOutcome,
+        onPasskeyConnect,
+        initPasskeys,
+    };
+} catch (_) {}

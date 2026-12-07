@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
     omitkeys: 'otpauth,totp',
     defaultpasswordlength: 24,
     appendlogintoname: false,
+    passkeys: false,
 };
 
 globalThis.LAST_DOMAIN_SEARCH_PREFIX = 'LAST_DOMAIN_SEARCH_';
