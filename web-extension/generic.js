@@ -123,7 +123,7 @@ function showNotificationOnSetting(message) {
     return executeOnSetting('sendnotifications', () => {
         browser.notifications.create({
             type: 'basic',
-            iconUrl: browser.runtime.getURL('icons/gopassbridge-96.png'),
+            iconUrl: browser.runtime.getURL('icons/puente-96.png'),
             title: 'gopassbridge',
             message: message,
         });

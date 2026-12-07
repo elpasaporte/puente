@@ -9,8 +9,11 @@
   "incognito": "split",
 
   "icons": {
-    "48": "icons/gopassbridge-48.png",
-    "96": "icons/gopassbridge-96.png"
+    "16": "icons/puente-16.png",
+    "32": "icons/puente-32.png",
+    "48": "icons/puente-48.png",
+    "96": "icons/puente-96.png",
+    "128": "icons/puente-128.png"
   },
 
   "content_scripts": [
@@ -42,8 +45,11 @@
   "action": {
     "browser_style": true,
     "default_icon": {
-      "48": "icons/gopassbridge-48.png",
-      "96": "icons/gopassbridge-96.png"
+      "16": "icons/puente-16.png",
+      "32": "icons/puente-32.png",
+      "48": "icons/puente-48.png",
+      "96": "icons/puente-96.png",
+      "128": "icons/puente-128.png"
     },
     "default_title": "__MSG_browserActionTitle__",
     "default_popup": "gopassbridge.html"

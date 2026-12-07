@@ -115,7 +115,7 @@ describe('showNotificationOnSetting', () => {
             [
                 {
                     type: 'basic',
-                    iconUrl: 'chrome-extension://mock-id/icons/gopassbridge-96.png',
+                    iconUrl: 'chrome-extension://mock-id/icons/puente-96.png',
                     title: 'gopassbridge',
                     message: 'this is just a test!',
                 },
