@@ -1,1 +1,3 @@
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+# formato's vectors are compared byte for byte with formato's copy: no CRLF on Windows.
+tests/vectors/gopass-1.17.6.json -text
