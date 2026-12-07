@@ -11,6 +11,7 @@
       "manifests/**",
       "tests/**",
       "!tests/unit/login_pages",
+      "!tests/vectors",
       "web-extension/**",
       "!web-extension/vendor"
     ]
