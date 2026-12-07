@@ -161,6 +161,46 @@ describe('creationOptionsToJSON', () => {
     test('throws without a user', () => {
         expect(() => page.creationOptionsToJSON(creationOptions({ user: undefined }))).toThrow(TypeError);
     });
+
+    test('accepts options with every member of the right type', () => {
+        const options = creationOptions({
+            excludeCredentials: [{ type: 'public-key', id: bytes(1), transports: ['internal'] }],
+            authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                residentKey: 'required',
+                requireResidentKey: true,
+                userVerification: 'preferred',
+            },
+            hints: ['client-device'],
+            attestation: 'none',
+            attestationFormats: ['packed'],
+        });
+        expect(() => page.creationOptionsToJSON(options)).not.toThrow();
+    });
+
+    // Web IDL would convert these; the browser is to handle them.
+    test.each([
+        ['a user name that is not a string', { user: { id: bytes(1), name: 12345, displayName: 'Alice' } }],
+        ['a display name that is not a string', { user: { id: bytes(1), name: 'alice', displayName: null } }],
+        ['an RP ID that is not a string', { rp: { id: 1, name: 'Example' } }],
+        ['an RP name that is not a string', { rp: { name: ['Example'] } }],
+        ['pubKeyCredParams that are a Set', { pubKeyCredParams: new Set([{ type: 'public-key', alg: -7 }]) }],
+        ['a credential type that is not a string', { pubKeyCredParams: [{ type: 1, alg: -7 }] }],
+        ['excludeCredentials that are a Set', { excludeCredentials: new Set() }],
+        [
+            'transports that are not strings',
+            { excludeCredentials: [{ type: 'public-key', id: bytes(1), transports: [1] }] },
+        ],
+        ['an attachment that is not a string', { authenticatorSelection: { authenticatorAttachment: 1 } }],
+        ['a residentKey that is not a string', { authenticatorSelection: { residentKey: true } }],
+        ['a requireResidentKey that is not a boolean', { authenticatorSelection: { requireResidentKey: 'true' } }],
+        ['a userVerification that is not a string', { authenticatorSelection: { userVerification: 0 } }],
+        ['hints that are a string', { hints: 'client-device' }],
+        ['an attestation that is not a string', { attestation: 0 }],
+        ['attestationFormats that are not strings', { attestationFormats: [0] }],
+    ])('throws for %s', (_, extra) => {
+        expect(() => page.creationOptionsToJSON(creationOptions(extra))).toThrow(TypeError);
+    });
 });
 
 describe('requestOptionsToJSON', () => {
@@ -182,6 +222,28 @@ describe('requestOptionsToJSON', () => {
 
     test('throws for a challenge that is not a BufferSource', () => {
         expect(() => page.requestOptionsToJSON({ challenge: [1, 2] })).toThrow(TypeError);
+    });
+
+    test('accepts options with every member of the right type', () => {
+        const options = {
+            challenge: bytes(4, 5),
+            rpId: 'example.com',
+            allowCredentials: [{ type: 'public-key', id: bytes(1), transports: ['internal', 'hybrid'] }],
+            userVerification: 'required',
+            hints: ['client-device'],
+        };
+        expect(() => page.requestOptionsToJSON(options)).not.toThrow();
+    });
+
+    // Web IDL would convert these; the browser is to handle them.
+    test.each([
+        ['an RP ID that is not a string', { rpId: 1 }],
+        ['allowCredentials that are a Set', { allowCredentials: new Set() }],
+        ['a credential type that is not a string', { allowCredentials: [{ type: null, id: bytes(1) }] }],
+        ['a userVerification that is not a string', { userVerification: false }],
+        ['hints that are not strings', { hints: [1] }],
+    ])('throws for %s', (_, extra) => {
+        expect(() => page.requestOptionsToJSON({ challenge: bytes(4, 5), ...extra })).toThrow(TypeError);
     });
 });
 
@@ -440,5 +502,14 @@ describe('navigator.credentials', () => {
         const options = { publicKey: { ...creationPublicKey, user: undefined } };
         await expect(navigator.credentials.create(options)).resolves.toBe('native create');
         expect(nativeCreate).toHaveBeenCalledWith(options);
+    });
+
+    test('leaves a create call with members Web IDL would convert to the browser', async () => {
+        const options = {
+            publicKey: { ...creationPublicKey, pubKeyCredParams: new Set([{ type: 'public-key', alg: -7 }]) },
+        };
+        await expect(navigator.credentials.create(options)).resolves.toBe('native create');
+        expect(nativeCreate).toHaveBeenCalledWith(options);
+        expect(window.postMessage).not.toHaveBeenCalled();
     });
 });

@@ -60,10 +60,37 @@
         }
     }
 
-    function requireCredentialIds(descriptors) {
-        for (const descriptor of descriptors || []) {
-            requireBufferSource(descriptor.id);
+    // Web IDL converts a member of another type, e.g. a number to a
+    // DOMString or a Set to a sequence. gopass-jsonapi does not, so options
+    // with such members are handed to the browser too.
+    function requireType(value, type) {
+        if (value !== undefined && typeof value !== type) {
+            throw new TypeError(`Expected a ${type}`);
         }
+    }
+
+    function requireString(value) {
+        requireType(value, 'string');
+    }
+
+    function requireSequence(value, requireItem) {
+        if (value === undefined) {
+            return;
+        }
+        if (!Array.isArray(value)) {
+            throw new TypeError('Expected a sequence');
+        }
+        for (const item of value) {
+            requireItem(item);
+        }
+    }
+
+    function requireCredentialDescriptors(descriptors) {
+        requireSequence(descriptors, (descriptor) => {
+            requireString(descriptor.type);
+            requireBufferSource(descriptor.id);
+            requireSequence(descriptor.transports, requireString);
+        });
     }
 
     // Web IDL converts timeout to an unsigned long. An omitted timeout stays
@@ -76,9 +103,22 @@
     }
 
     function creationOptionsToJSON(publicKey) {
+        const { rp, user, authenticatorSelection } = publicKey;
         requireBufferSource(publicKey.challenge);
-        requireBufferSource(publicKey.user.id);
-        requireCredentialIds(publicKey.excludeCredentials);
+        requireBufferSource(user.id);
+        requireString(user.name);
+        requireString(user.displayName);
+        requireString(rp?.id);
+        requireString(rp?.name);
+        requireSequence(publicKey.pubKeyCredParams, (param) => requireString(param.type));
+        requireCredentialDescriptors(publicKey.excludeCredentials);
+        requireString(authenticatorSelection?.authenticatorAttachment);
+        requireString(authenticatorSelection?.residentKey);
+        requireType(authenticatorSelection?.requireResidentKey, 'boolean');
+        requireString(authenticatorSelection?.userVerification);
+        requireSequence(publicKey.hints, requireString);
+        requireString(publicKey.attestation);
+        requireSequence(publicKey.attestationFormats, requireString);
         const json = normalizeTimeout(toJSONValue(publicKey));
         if (Array.isArray(json.pubKeyCredParams)) {
             // Web IDL converts alg to a long.
@@ -89,7 +129,10 @@
 
     function requestOptionsToJSON(publicKey) {
         requireBufferSource(publicKey.challenge);
-        requireCredentialIds(publicKey.allowCredentials);
+        requireString(publicKey.rpId);
+        requireCredentialDescriptors(publicKey.allowCredentials);
+        requireString(publicKey.userVerification);
+        requireSequence(publicKey.hints, requireString);
         return normalizeTimeout(toJSONValue(publicKey));
     }
 
