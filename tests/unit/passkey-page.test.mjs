@@ -48,10 +48,30 @@ const authentication = {
     clientExtensionResults: {},
 };
 
-beforeEach(async () => {
+let nativeCreate;
+let nativeGet;
+
+function setCredentials(value) {
+    Object.defineProperty(navigator, 'credentials', { value, configurable: true });
+}
+
+function stubBrowser() {
+    nativeCreate = vi.fn(() => Promise.resolve('native create'));
+    nativeGet = vi.fn(() => Promise.resolve('native get'));
+    class CredentialsContainerStub {}
+    CredentialsContainerStub.prototype.create = nativeCreate;
+    CredentialsContainerStub.prototype.get = nativeGet;
+    vi.stubGlobal('CredentialsContainer', CredentialsContainerStub);
+    setCredentials(new CredentialsContainerStub());
+    vi.stubGlobal('isSecureContext', true);
     vi.stubGlobal('PublicKeyCredential', PublicKeyCredentialStub);
     vi.stubGlobal('AuthenticatorAttestationResponse', AuthenticatorAttestationResponseStub);
     vi.stubGlobal('AuthenticatorAssertionResponse', AuthenticatorAssertionResponseStub);
+}
+
+beforeEach(async () => {
+    stubBrowser();
+    vi.spyOn(window, 'postMessage').mockImplementation(() => {});
     page = await import('gopassbridge/web-extension/passkey-page.js');
 });
 
@@ -226,5 +246,198 @@ describe('toPublicKeyCredential', () => {
     test('has a null userHandle when the response has none', () => {
         const json = { ...authentication, response: { ...authentication.response, userHandle: undefined } };
         expect(page.toPublicKeyCredential('get', JSON.stringify(json)).response.userHandle).toBeNull();
+    });
+});
+
+describe('install', () => {
+    async function reload() {
+        vi.resetModules();
+        await import('gopassbridge/web-extension/passkey-page.js');
+    }
+
+    test('replaces create and get', () => {
+        expect(CredentialsContainer.prototype.create).not.toBe(nativeCreate);
+        expect(CredentialsContainer.prototype.get).not.toBe(nativeGet);
+    });
+
+    test.each([
+        ['an insecure context', () => vi.stubGlobal('isSecureContext', false)],
+        ['no navigator.credentials', () => setCredentials(undefined)],
+        ['no PublicKeyCredential', () => vi.stubGlobal('PublicKeyCredential', undefined)],
+    ])('leaves the browser alone in %s', async (_, change) => {
+        stubBrowser();
+        change();
+        await reload();
+
+        expect(CredentialsContainer.prototype.create).toBe(nativeCreate);
+        expect(CredentialsContainer.prototype.get).toBe(nativeGet);
+    });
+});
+
+describe('navigator.credentials', () => {
+    const publicKey = {
+        challenge: bytes(4, 5),
+        rpId: 'example.com',
+        timeout: 60000,
+    };
+    const creationPublicKey = {
+        rp: { id: 'example.com', name: 'Example' },
+        user: { id: bytes(1, 2, 3), name: 'alice', displayName: 'Alice' },
+        challenge: bytes(4, 5),
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+    };
+
+    function lastPosted() {
+        const calls = window.postMessage.mock.calls;
+        return calls[calls.length - 1];
+    }
+
+    function respond(data, source = window) {
+        window.dispatchEvent(
+            new MessageEvent('message', { source, data: { gopassbridge: 'passkey-response', ...data } })
+        );
+    }
+
+    function respondToLast(data) {
+        respond({ id: lastPosted()[0].id, ...data });
+    }
+
+    test('sends a get request to the content script', async () => {
+        const promise = navigator.credentials.get({ publicKey });
+
+        const [message, targetOrigin] = lastPosted();
+        expect(targetOrigin).toBe('http://localhost');
+        expect(message).toEqual({
+            gopassbridge: 'passkey-request',
+            id: expect.any(String),
+            kind: 'get',
+            options: JSON.stringify({ challenge: 'BAU', rpId: 'example.com', timeout: 60000 }),
+        });
+
+        respondToLast({ outcome: 'credential', credential: JSON.stringify(authentication) });
+        const credential = await promise;
+        expect(credential).toBeInstanceOf(PublicKeyCredentialStub);
+        expect(credential.response).toBeInstanceOf(AuthenticatorAssertionResponseStub);
+        expect(nativeGet).not.toHaveBeenCalled();
+    });
+
+    test('sends a create request to the content script', async () => {
+        const promise = navigator.credentials.create({ publicKey: creationPublicKey, mediation: 'required' });
+
+        expect(lastPosted()[0]).toMatchObject({ kind: 'create' });
+        expect(JSON.parse(lastPosted()[0].options).user.id).toBe('AQID');
+
+        respondToLast({ outcome: 'credential', credential: JSON.stringify(registration) });
+        const credential = await promise;
+        expect(credential.response).toBeInstanceOf(AuthenticatorAttestationResponseStub);
+        expect(nativeCreate).not.toHaveBeenCalled();
+    });
+
+    test('uses a new id for every request', () => {
+        navigator.credentials.get({ publicKey });
+        const first = lastPosted()[0].id;
+        navigator.credentials.get({ publicKey, mediation: 'optional' });
+
+        expect(lastPosted()[0].id).not.toBe(first);
+    });
+
+    test('ignores answers of other windows, other tags and other requests', async () => {
+        const settled = vi.fn();
+        navigator.credentials.get({ publicKey }).then(settled, settled);
+        const id = lastPosted()[0].id;
+
+        respond({ id, outcome: 'fallback' }, null);
+        respond({ id: 'other', outcome: 'fallback' });
+        window.dispatchEvent(new MessageEvent('message', { source: window, data: { id, outcome: 'fallback' } }));
+        window.dispatchEvent(new MessageEvent('message', { source: window, data: null }));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(settled).not.toHaveBeenCalled();
+        expect(nativeGet).not.toHaveBeenCalled();
+    });
+
+    test('hands the call to the browser on fallback', async () => {
+        const signal = new AbortController().signal;
+        const options = { publicKey, signal };
+        const promise = navigator.credentials.get(options);
+        respondToLast({ outcome: 'fallback' });
+
+        await expect(promise).resolves.toBe('native get');
+        expect(nativeGet).toHaveBeenCalledWith(options);
+        expect(nativeGet.mock.contexts[0]).toBe(navigator.credentials);
+    });
+
+    test('rejects if the browser throws on fallback', async () => {
+        const error = new TypeError('native');
+        nativeCreate.mockImplementation(() => {
+            throw error;
+        });
+        const promise = navigator.credentials.create({ publicKey: creationPublicKey });
+        respondToLast({ outcome: 'fallback' });
+
+        await expect(promise).rejects.toBe(error);
+    });
+
+    test('rejects with a DOMException that carries only the name', async () => {
+        const promise = navigator.credentials.get({ publicKey });
+        respondToLast({ outcome: 'error', name: 'NotAllowedError' });
+
+        const error = await promise.catch((e) => e);
+        expect(error).toBeInstanceOf(DOMException);
+        expect(error.name).toBe('NotAllowedError');
+        expect(error.message).toBe('The operation either timed out or was not allowed.');
+    });
+
+    test('rejects with a TypeError', async () => {
+        const promise = navigator.credentials.create({ publicKey: creationPublicKey });
+        respondToLast({ outcome: 'error', name: 'TypeError' });
+
+        await expect(promise).rejects.toBeInstanceOf(TypeError);
+    });
+
+    test('rejects with the reason of an abort and cancels the request', async () => {
+        const controller = new AbortController();
+        const promise = navigator.credentials.get({ publicKey, signal: controller.signal });
+        const id = lastPosted()[0].id;
+        controller.abort('stop');
+
+        await expect(promise).rejects.toBe('stop');
+        expect(lastPosted()).toEqual([{ gopassbridge: 'passkey-cancel', id }, 'http://localhost']);
+
+        respond({ id, outcome: 'fallback' });
+        expect(nativeGet).not.toHaveBeenCalled();
+    });
+
+    test('stops listening for an abort once answered', async () => {
+        const controller = new AbortController();
+        const promise = navigator.credentials.get({ publicKey, signal: controller.signal });
+        respondToLast({ outcome: 'error', name: 'NotAllowedError' });
+        await promise.catch(() => {});
+        const posted = window.postMessage.mock.calls.length;
+        controller.abort();
+
+        expect(window.postMessage.mock.calls.length).toBe(posted);
+    });
+
+    test.each([
+        ['no options', []],
+        ['null options', [null]],
+        ['no publicKey', [{ password: true }]],
+        ['a password credential too', [{ publicKey, password: true }]],
+        ['federated credentials too', [{ publicKey, federated: { providers: [] } }]],
+        ['conditional mediation', [{ publicKey, mediation: 'conditional' }]],
+        ['silent mediation', [{ publicKey, mediation: 'silent' }]],
+        ['an aborted signal', [{ publicKey, signal: AbortSignal.abort() }]],
+        ['options the browser refuses', [{ publicKey: { challenge: 'not a buffer' } }]],
+    ])('leaves a get call with %s to the browser', async (_, args) => {
+        await expect(navigator.credentials.get(...args)).resolves.toBe('native get');
+        expect(nativeGet).toHaveBeenCalledWith(...args);
+        expect(window.postMessage).not.toHaveBeenCalled();
+    });
+
+    test('leaves a create call the browser refuses to the browser', async () => {
+        const options = { publicKey: { ...creationPublicKey, user: undefined } };
+        await expect(navigator.credentials.create(options)).resolves.toBe('native create');
+        expect(nativeCreate).toHaveBeenCalledWith(options);
     });
 });

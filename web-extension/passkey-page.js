@@ -139,8 +139,105 @@
         });
     }
 
+    const OTHER_CREDENTIAL_TYPES = ['password', 'federated', 'identity', 'otp'];
+    const HANDLED_MEDIATIONS = [undefined, 'optional', 'required'];
+
+    // Only plain passkey calls go to gopass. Everything else, including
+    // conditional mediation, stays with the browser.
+    function shouldHandle(options) {
+        return (
+            options !== null &&
+            typeof options === 'object' &&
+            !!options.publicKey &&
+            !OTHER_CREDENTIAL_TYPES.some((type) => options[type] !== undefined) &&
+            HANDLED_MEDIATIONS.includes(options.mediation) &&
+            !options.signal?.aborted
+        );
+    }
+
+    // The page learns the name of the error, nothing else.
+    function toError(name) {
+        if (name === 'TypeError') {
+            return new TypeError('The operation failed.');
+        }
+        return new DOMException('The operation either timed out or was not allowed.', name);
+    }
+
+    function intercept(kind, native, container, args) {
+        const options = args[0];
+        if (!shouldHandle(options)) {
+            return native.apply(container, args);
+        }
+        let json;
+        try {
+            const publicKey = options.publicKey;
+            json = JSON.stringify(
+                kind === 'create' ? creationOptionsToJSON(publicKey) : requestOptionsToJSON(publicKey)
+            );
+        } catch (_) {
+            // The browser raises the right error for options it can not read.
+            return native.apply(container, args);
+        }
+
+        const id = crypto.randomUUID();
+        const signal = options.signal;
+        return new Promise((resolve, reject) => {
+            const finish = () => {
+                window.removeEventListener('message', onMessage);
+                signal?.removeEventListener('abort', onAbort);
+            };
+            const onAbort = () => {
+                finish();
+                window.postMessage({ gopassbridge: 'passkey-cancel', id }, window.location.origin);
+                reject(signal.reason);
+            };
+            const onMessage = (event) => {
+                const data = event.data;
+                if (event.source !== window || data?.gopassbridge !== 'passkey-response' || data.id !== id) {
+                    return;
+                }
+                finish();
+                try {
+                    if (data.outcome === 'credential') {
+                        resolve(toPublicKeyCredential(kind, data.credential));
+                    } else if (data.outcome === 'error') {
+                        reject(toError(data.name));
+                    } else {
+                        resolve(native.apply(container, args));
+                    }
+                } catch (error) {
+                    reject(error);
+                }
+            };
+            window.addEventListener('message', onMessage);
+            signal?.addEventListener('abort', onAbort);
+            window.postMessage({ gopassbridge: 'passkey-request', id, kind, options: json }, window.location.origin);
+        });
+    }
+
+    // Replaces navigator.credentials.create() and get(). This runs before
+    // any script of the page, so the native functions are the real ones.
+    function install() {
+        if (!window.isSecureContext || !navigator.credentials || typeof PublicKeyCredential === 'undefined') {
+            return false;
+        }
+        const prototype = CredentialsContainer.prototype;
+        const nativeCreate = prototype.create;
+        const nativeGet = prototype.get;
+        prototype.create = function create(...args) {
+            return intercept('create', nativeCreate, this, args);
+        };
+        prototype.get = function get(...args) {
+            return intercept('get', nativeGet, this, args);
+        };
+        return true;
+    }
+
+    install();
+
     try {
         module.exports = {
+            install,
             toBase64url,
             fromBase64url,
             toJSONValue,

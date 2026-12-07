@@ -82,6 +82,11 @@ beforeEach(() => {
         notifications: {
             create: vi.fn(),
         },
+        scripting: {
+            registerContentScripts: vi.fn().mockResolvedValue(),
+            unregisterContentScripts: vi.fn().mockResolvedValue(),
+            getRegisteredContentScripts: vi.fn().mockResolvedValue([]),
+        },
     };
 
     vi.stubGlobal('browser', mockBrowser);

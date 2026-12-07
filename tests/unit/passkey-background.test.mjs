@@ -62,6 +62,7 @@ beforeEach(async () => {
         vi.fn(() => Promise.resolve(settings))
     );
     vi.stubGlobal('showNotificationOnSetting', vi.fn());
+    vi.stubGlobal('logError', vi.fn());
     passkey = await import('gopassbridge/web-extension/passkey-background.js');
 });
 
@@ -69,6 +70,110 @@ describe('initPasskeys', () => {
     test('listens for passkey ports', () => {
         passkey.initPasskeys();
         expect(browser.runtime.onConnect.addListener).toHaveBeenCalledWith(passkey.onPasskeyConnect);
+    });
+
+    test('registers the content scripts', async () => {
+        passkey.initPasskeys();
+        await flush();
+
+        expect(browser.scripting.registerContentScripts).toHaveBeenCalled();
+    });
+
+    test('syncs the content scripts when the setting changes', async () => {
+        passkey.initPasskeys();
+        await flush();
+        const onChanged = browser.storage.onChanged.addListener.mock.calls[0][0];
+        browser.scripting.getRegisteredContentScripts.mockClear();
+
+        onChanged({ markfields: { newValue: true } }, 'sync');
+        onChanged({ passkeys: { newValue: true } }, 'local');
+        await flush();
+        expect(browser.scripting.getRegisteredContentScripts).not.toHaveBeenCalled();
+
+        onChanged({ passkeys: { newValue: true } }, 'sync');
+        await flush();
+        expect(browser.scripting.getRegisteredContentScripts).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('syncPasskeyScripts', () => {
+    const ids = ['gopassbridge-passkey-page', 'gopassbridge-passkey-content'];
+
+    function registered(...scriptIds) {
+        browser.scripting.getRegisteredContentScripts.mockResolvedValue(scriptIds.map((id) => ({ id })));
+    }
+
+    test('registers both scripts at document_start in the top frame', async () => {
+        await passkey.syncPasskeyScripts();
+
+        expect(browser.scripting.getRegisteredContentScripts).toHaveBeenCalledWith({ ids });
+        expect(browser.scripting.unregisterContentScripts).not.toHaveBeenCalled();
+        const common = {
+            matches: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
+            runAt: 'document_start',
+            allFrames: false,
+            persistAcrossSessions: false,
+        };
+        expect(browser.scripting.registerContentScripts).toHaveBeenCalledWith([
+            { id: ids[0], js: ['passkey-page.js'], world: 'MAIN', ...common },
+            {
+                id: ids[1],
+                js: ['vendor/browser-polyfill.js', 'passkey-content.js'],
+                world: 'ISOLATED',
+                ...common,
+            },
+        ]);
+    });
+
+    test('keeps registered scripts', async () => {
+        registered(...ids);
+        await passkey.syncPasskeyScripts();
+
+        expect(browser.scripting.registerContentScripts).not.toHaveBeenCalled();
+        expect(browser.scripting.unregisterContentScripts).not.toHaveBeenCalled();
+    });
+
+    test('replaces a partial registration', async () => {
+        registered(ids[0]);
+        await passkey.syncPasskeyScripts();
+
+        expect(browser.scripting.unregisterContentScripts).toHaveBeenCalledWith({ ids: [ids[0]] });
+        expect(browser.scripting.registerContentScripts).toHaveBeenCalled();
+    });
+
+    test('unregisters the scripts when the setting is off', async () => {
+        settings = { passkeys: false };
+        registered(...ids);
+        await passkey.syncPasskeyScripts();
+
+        expect(browser.scripting.unregisterContentScripts).toHaveBeenCalledWith({ ids });
+        expect(browser.scripting.registerContentScripts).not.toHaveBeenCalled();
+    });
+
+    test('does nothing when the setting is off and nothing is registered', async () => {
+        settings = { passkeys: false };
+        await passkey.syncPasskeyScripts();
+
+        expect(browser.scripting.unregisterContentScripts).not.toHaveBeenCalled();
+        expect(browser.scripting.registerContentScripts).not.toHaveBeenCalled();
+    });
+
+    test('logs a failure and keeps working', async () => {
+        browser.scripting.registerContentScripts.mockRejectedValueOnce(new Error('Duplicate script ID'));
+        await passkey.syncPasskeyScripts();
+        expect(logError).toHaveBeenCalledWith(new Error('Duplicate script ID'));
+
+        await passkey.syncPasskeyScripts();
+        expect(browser.scripting.registerContentScripts).toHaveBeenCalledTimes(2);
+    });
+
+    test('runs one sync after the other', async () => {
+        passkey.syncPasskeyScripts();
+        await passkey.syncPasskeyScripts();
+
+        const [, secondQuery] = browser.scripting.getRegisteredContentScripts.mock.invocationCallOrder;
+        const [firstRegistration] = browser.scripting.registerContentScripts.mock.invocationCallOrder;
+        expect(secondQuery).toBeGreaterThan(firstRegistration);
     });
 });
 

@@ -16,6 +16,23 @@ const PASSKEY_ERROR_NAMES = [
 ];
 const PASSKEY_FALLBACK = Object.freeze({ outcome: 'fallback' });
 
+// The secure contexts the extension can match. Scripts only run in the top
+// frame, so the page and the origin it reports are the same document.
+const PASSKEY_SCRIPTS = [
+    { id: 'gopassbridge-passkey-page', js: ['passkey-page.js'], world: 'MAIN' },
+    {
+        id: 'gopassbridge-passkey-content',
+        js: ['vendor/browser-polyfill.js', 'passkey-content.js'],
+        world: 'ISOLATED',
+    },
+].map((script) => ({
+    ...script,
+    matches: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
+    runAt: 'document_start',
+    allFrames: false,
+    persistAcrossSessions: false,
+}));
+
 // The ceremony in progress. There is only one at a time, so that a page can
 // not queue consent dialogs.
 let pendingPasskey = null;
@@ -160,8 +177,46 @@ function onPasskeyConnect(port) {
     port.onMessage.addListener(onMessage);
 }
 
+function _syncPasskeyScripts() {
+    const ids = PASSKEY_SCRIPTS.map((script) => script.id);
+    return Promise.all([getSettings(), browser.scripting.getRegisteredContentScripts({ ids })]).then(
+        ([settings, registered]) => {
+            const enabled = !!settings.passkeys;
+            if (registered.length === (enabled ? ids.length : 0)) {
+                return;
+            }
+            const unregistered = registered.length
+                ? browser.scripting.unregisterContentScripts({ ids: registered.map((script) => script.id) })
+                : Promise.resolve();
+            return unregistered.then(() => {
+                if (enabled) {
+                    return browser.scripting.registerContentScripts(PASSKEY_SCRIPTS);
+                }
+            });
+        }
+    );
+}
+
+let passkeyScriptsSynced = Promise.resolve();
+
+// Registers the content scripts that catch the WebAuthn calls of pages if
+// passkeys are enabled, and removes them otherwise. Nothing runs in a page
+// while the setting is off.
+function syncPasskeyScripts() {
+    passkeyScriptsSynced = passkeyScriptsSynced.then(_syncPasskeyScripts).catch(logError);
+    return passkeyScriptsSynced;
+}
+
+function _onSettingsChanged(changes, areaName) {
+    if (areaName === 'sync' && 'passkeys' in changes) {
+        syncPasskeyScripts();
+    }
+}
+
 function initPasskeys() {
     browser.runtime.onConnect.addListener(onPasskeyConnect);
+    browser.storage.onChanged.addListener(_onSettingsChanged);
+    syncPasskeyScripts();
 }
 
 try {
@@ -170,6 +225,7 @@ try {
         passkeyOriginFromSender,
         passkeyOutcome,
         onPasskeyConnect,
+        syncPasskeyScripts,
         initPasskeys,
     };
 } catch (_) {}

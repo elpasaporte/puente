@@ -29,6 +29,8 @@ The native app is a wrapper that calls `gopass-jsonapi` to communicate via stdin
 
 ### Install browser extension
 
+Gopass Bridge needs Firefox 128 or Chrome 105 or newer.
+
 #### Firefox Extension
 
 https://addons.mozilla.org/en-US/firefox/addon/gopass-bridge/

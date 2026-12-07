@@ -27,7 +27,7 @@
     }
   ],
 
-  "minimum_chrome_version": "88",
+  "minimum_chrome_version": "105",
 
   "background": {
     "service_worker": "service_worker.js"
@@ -65,6 +65,7 @@
     "storage",
     "nativeMessaging",
     "notifications",
+    "scripting",
     "webRequest",
     "webRequestAuthProvider"
   ],
