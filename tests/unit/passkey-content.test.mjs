@@ -23,6 +23,10 @@ function replies() {
         .filter((message) => message.gopassbridge === 'passkey-response');
 }
 
+function setVisibility(value) {
+    Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+}
+
 function setFeaturePolicy(value) {
     Object.defineProperty(document, 'featurePolicy', { value, configurable: true });
 }
@@ -36,6 +40,8 @@ beforeEach(async () => {
     });
     vi.spyOn(window, 'postMessage').mockImplementation(() => {});
     setFeaturePolicy(undefined);
+    setVisibility('visible');
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
     content = await import('gopassbridge/web-extension/passkey-content.js');
 });
 
@@ -60,6 +66,22 @@ describe('permissionsPolicyAllows', () => {
 
         expect(content.permissionsPolicyAllows('get')).toBe(false);
         expect(allowsFeature).toHaveBeenCalledWith('publickey-credentials-get');
+    });
+});
+
+describe('documentHasFocus', () => {
+    test('is true for a visible document with the focus', () => {
+        expect(content.documentHasFocus()).toBe(true);
+    });
+
+    test('is false without the focus', () => {
+        document.hasFocus.mockReturnValue(false);
+        expect(content.documentHasFocus()).toBe(false);
+    });
+
+    test('is false for a hidden document', () => {
+        setVisibility('hidden');
+        expect(content.documentHasFocus()).toBe(false);
     });
 });
 
@@ -142,6 +164,22 @@ describe('onWindowMessage', () => {
 
     test('falls back if the Permissions Policy forbids the call', () => {
         setFeaturePolicy({ features: () => ['publickey-credentials-get'], allowsFeature: () => false });
+        request();
+
+        expect(ports).toHaveLength(0);
+        expect(replies()).toEqual([{ gopassbridge: 'passkey-response', id: 'one', outcome: 'fallback' }]);
+    });
+
+    test('falls back if the document does not have the focus', () => {
+        document.hasFocus.mockReturnValue(false);
+        request();
+
+        expect(ports).toHaveLength(0);
+        expect(replies()).toEqual([{ gopassbridge: 'passkey-response', id: 'one', outcome: 'fallback' }]);
+    });
+
+    test('falls back for a hidden document', () => {
+        setVisibility('hidden');
         request();
 
         expect(ports).toHaveLength(0);

@@ -19,6 +19,12 @@ function permissionsPolicyAllows(kind) {
     return policy.allowsFeature(feature);
 }
 
+// The browser refuses a call from a document that does not have the focus,
+// so a background tab can not make gopass ask the user for consent.
+function documentHasFocus() {
+    return document.visibilityState === 'visible' && document.hasFocus();
+}
+
 function _replyToPage(id, message) {
     window.postMessage(
         {
@@ -79,7 +85,7 @@ function onWindowMessage(event) {
         _replyToPage(data.id, { outcome: 'fallback' });
         return;
     }
-    if (!permissionsPolicyAllows(data.kind)) {
+    if (!documentHasFocus() || !permissionsPolicyAllows(data.kind)) {
         _replyToPage(data.id, { outcome: 'fallback' });
         return;
     }
@@ -91,6 +97,7 @@ window.addEventListener('message', onWindowMessage);
 try {
     module.exports = {
         onWindowMessage,
+        documentHasFocus,
         permissionsPolicyAllows,
     };
 } catch (_) {}
