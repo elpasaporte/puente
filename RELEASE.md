@@ -1,20 +1,11 @@
-# Release new version
+# Release a new version
 
- 1. Determine next version x.y.z.
-    - follow semantic versioning to mark breaking changes
-    - in case of a new major version adapt "Supported Versions" in `SECURITY.md`
- 2. Create new commit "Release x.y.z" with updated version in following files:
-    - chrome-manifest.json
-    - chrome-manifest-dev.json
-    - firefox-manifest.json
-    - package.json
- 3. Create release notes in `CHANGELOG.md` and push to your branch
- 4. Create pull request for master branch
- 5. Manually test state of pull request in Firefox and Chrome locally
- 6. Merge pull request to master
- 7. Create new `git tag vx.y.z` for release commit and push tag
- 8. Create new GitHub release and include changelog
- 9. Ensure you have the `chrome.pem` key for uploading to the Chrome Store
-10. Run `make release` to build the release packages
-11. Upload `web-ext-artifacts/*.zip` for Firefox: https://addons.mozilla.org/en-US/developers/addons
-12. Upload `chrome.zip` for Chrome: https://chrome.google.com/webstore/developer/dashboard
+A tag `vX.Y.Z` releases puente. The workflow `.github/workflows/release.yml` checks that the tag matches the version in the manifests and `package.json`, runs the tests, has Mozilla sign the Firefox package on the unlisted channel, and publishes a GitHub release with the signed `puente-X.Y.Z.xpi`, `puente-X.Y.Z-chrome.zip` and `updates.json`. Firefox reads `updates.json` from the newest release through the manifest's `update_url`, so installed copies update themselves.
+
+1. Choose the next version X.Y.Z with semantic versioning. Firefox only updates to a higher version.
+2. Set the version in `manifests/chrome-manifest.json`, `manifests/chrome-manifest-dev.json`, `manifests/firefox-manifest.json` and `package.json`.
+3. Write the release notes under `## X.Y.Z / YYYY-MM-DD` in `CHANGELOG.md`; the release takes its text from there.
+4. Commit as `chore: release X.Y.Z` and push to `main`.
+5. Tag and push: `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
+
+Signing needs two repository secrets from an addons.mozilla.org API key (Tools, Manage API Keys, on the developer hub): `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`. Keep the key in gopass at `token/mozilla/addons-elpasaporte` and set the secrets from there.

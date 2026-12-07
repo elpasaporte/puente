@@ -1,0 +1,87 @@
+name: Release
+
+# A tag vX.Y.Z builds the extension, has Mozilla sign the Firefox package on
+# the unlisted channel (self-distributed, not on addons.mozilla.org), and
+# publishes a GitHub release with the signed .xpi, the Chrome zip, and the
+# updates.json that the Firefox manifest's update_url reads.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: The tag matches the manifests
+        run: |
+          version="${VERSION#v}"
+          for file in manifests/*.json package.json; do
+            actual=$(jq -r .version "$file")
+            if [ "$actual" != "$version" ]; then
+              echo "::error file=$file::version $actual, but the tag is $VERSION"
+              exit 1
+            fi
+          done
+
+      - run: npm run lint:biome
+
+      # -o format: the tree is already formatted (lint:biome passed).
+      - run: make -o format package
+
+      - run: npm test
+        env:
+          CI: true
+
+      - name: Sign the Firefox package (unlisted)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          node_modules/.bin/web-ext sign \
+            --source-dir firefox-release \
+            --artifacts-dir web-ext-artifacts \
+            --channel unlisted \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET"
+          mv web-ext-artifacts/*.xpi "puente-${VERSION#v}.xpi"
+
+      - name: Package for Chrome
+        run: cd chrome-release && zip -qr "../puente-${VERSION#v}-chrome.zip" .
+
+      - name: Write updates.json
+        run: |
+          version="${VERSION#v}"
+          jq -n --arg version "$version" \
+            --arg link "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/puente-${version}.xpi" \
+            '{addons: {"puente@elpasaporte.github.io": {updates: [{version: $version, update_link: $link}]}}}' \
+            >updates.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${VERSION#v}"
+          notes=$(awk -v v="$version" '$0 ~ "^## " v " " {on=1; next} /^## / {on=0} on' CHANGELOG.md)
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --title "puente $version" --notes "$notes" \
+            "puente-${version}.xpi" "puente-${version}-chrome.zip" updates.json
