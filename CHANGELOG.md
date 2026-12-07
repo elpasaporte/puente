@@ -1,3 +1,7 @@
+## 2.2.3 / 2026-12-07
+
+* The El Pasaporte logo on a night-blue tile, as the Android app shows it, in the toolbar, the store, the popup and the settings page
+
 ## 2.2.2 / 2026-12-07
 
 * Chrome shows the site's icon in the popup again, from its own favicon cache, without a Content Security Policy error

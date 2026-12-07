@@ -1,6 +1,6 @@
 # puente
 
-![El Pasaporte logo: a passport with a key on its cover](https://raw.githubusercontent.com/elpasaporte/.github/main/brand/logo.svg)
+![El Pasaporte logo: a passport with a key on its cover, on a night-blue tile](https://raw.githubusercontent.com/elpasaporte/.github/main/brand/app-icon.svg)
 
 *Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte): a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) with gopass passkeys and a glass design. It talks to gopass through `gopass-jsonapi`, as gopassbridge does. The [Homebrew tap](https://github.com/elpasaporte/homebrew-tap) installs the native-messaging host with `brew install elpasaporte/tap/puente-host`.
 
