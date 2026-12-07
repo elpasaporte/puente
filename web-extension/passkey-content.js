@@ -25,6 +25,12 @@ function documentHasFocus() {
     return document.visibilityState === 'visible' && document.hasFocus();
 }
 
+// A sandboxed document has an opaque origin, which is not the origin of its
+// URL that the background sees.
+function documentHasOwnOrigin() {
+    return window.origin === window.location.origin;
+}
+
 function _replyToPage(id, message) {
     window.postMessage(
         {
@@ -85,7 +91,7 @@ function onWindowMessage(event) {
         _replyToPage(data.id, { outcome: 'fallback' });
         return;
     }
-    if (!documentHasFocus() || !permissionsPolicyAllows(data.kind)) {
+    if (!documentHasOwnOrigin() || !documentHasFocus() || !permissionsPolicyAllows(data.kind)) {
         _replyToPage(data.id, { outcome: 'fallback' });
         return;
     }
@@ -98,6 +104,7 @@ try {
     module.exports = {
         onWindowMessage,
         documentHasFocus,
+        documentHasOwnOrigin,
         permissionsPolicyAllows,
     };
 } catch (_) {}

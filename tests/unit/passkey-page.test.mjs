@@ -262,6 +262,7 @@ describe('install', () => {
 
     test.each([
         ['an insecure context', () => vi.stubGlobal('isSecureContext', false)],
+        ['a document with an opaque origin', () => vi.stubGlobal('origin', 'null')],
         ['no navigator.credentials', () => setCredentials(undefined)],
         ['no PublicKeyCredential', () => vi.stubGlobal('PublicKeyCredential', undefined)],
     ])('leaves the browser alone in %s', async (_, change) => {

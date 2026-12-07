@@ -217,8 +217,15 @@
 
     // Replaces navigator.credentials.create() and get(). This runs before
     // any script of the page, so the native functions are the real ones.
+    // A sandboxed document has an opaque origin that is not the origin of
+    // its URL; its calls stay with the browser.
     function install() {
-        if (!window.isSecureContext || !navigator.credentials || typeof PublicKeyCredential === 'undefined') {
+        if (
+            !window.isSecureContext ||
+            window.origin !== window.location.origin ||
+            !navigator.credentials ||
+            typeof PublicKeyCredential === 'undefined'
+        ) {
             return false;
         }
         const prototype = CredentialsContainer.prototype;

@@ -85,6 +85,17 @@ describe('documentHasFocus', () => {
     });
 });
 
+describe('documentHasOwnOrigin', () => {
+    test('is true if the document has the origin of its URL', () => {
+        expect(content.documentHasOwnOrigin()).toBe(true);
+    });
+
+    test('is false for an opaque origin', () => {
+        vi.stubGlobal('origin', 'null');
+        expect(content.documentHasOwnOrigin()).toBe(false);
+    });
+});
+
 describe('onWindowMessage', () => {
     test('forwards a request over a new port', () => {
         request();
@@ -172,6 +183,14 @@ describe('onWindowMessage', () => {
 
     test('falls back if the document does not have the focus', () => {
         document.hasFocus.mockReturnValue(false);
+        request();
+
+        expect(ports).toHaveLength(0);
+        expect(replies()).toEqual([{ gopassbridge: 'passkey-response', id: 'one', outcome: 'fallback' }]);
+    });
+
+    test('falls back for a document with an opaque origin', () => {
+        vi.stubGlobal('origin', 'null');
         request();
 
         expect(ports).toHaveLength(0);
