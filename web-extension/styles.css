@@ -303,3 +303,14 @@ input {
     font-size: 12px;
     font-style: italic;
 }
+
+#passkey_header {
+    padding: 10px;
+    background-color: var(--basic-auth-header-color);
+    font-size: 14px;
+    line-height: 1.2;
+}
+
+#passkey_origin {
+    font-weight: bold;
+}

@@ -11,6 +11,7 @@ let openURLMock;
 let makeAbsoluteMock;
 let getPopupUrlMock;
 let initPasskeysMock;
+let processPasskeyPickerMessageMock;
 let background;
 
 describe('background', () => {
@@ -41,6 +42,9 @@ describe('background', () => {
 
         initPasskeysMock = vi.fn();
         vi.stubGlobal('initPasskeys', initPasskeysMock);
+
+        processPasskeyPickerMessageMock = vi.fn(() => Promise.resolve('picker answer'));
+        vi.stubGlobal('processPasskeyPickerMessage', processPasskeyPickerMessageMock);
 
         background = await import('gopassbridge/web-extension/background.js');
     });
@@ -91,6 +95,20 @@ describe('background', () => {
                 expect(showNotificationOnSettingMock.mock.calls).toEqual([[msg]]);
                 expect(error.message).toBe(msg);
             }
+        });
+
+        test.each([
+            'PASSKEY_CANDIDATES',
+            'PASSKEY_SELECT',
+            'PASSKEY_FALLBACK',
+        ])('passes %s from a tab to the passkey picker', async (type) => {
+            const message = { type, request: 'r' };
+            const url = 'chrome-extension://mock-id/passkey.html?request=r';
+
+            await expect(background.processMessageAndCatch(message, { tab: { id: 1 }, url })).resolves.toBe(
+                'picker answer'
+            );
+            expect(processPasskeyPickerMessageMock).toHaveBeenCalledWith(message, url);
         });
 
         test('raises on unknown message types', async () => {

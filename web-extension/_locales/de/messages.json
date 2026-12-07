@@ -191,5 +191,13 @@
   "passkeyErrorMessage": {
     "message": "Die Anmeldung mit einem Passkey aus gopass ist fehlgeschlagen:",
     "description": "Notification when a passkey request failed; the reason is appended"
+  },
+  "passkeyPickerDescription": {
+    "message": "Passkey aus gopass für die Anmeldung auswählen bei",
+    "description": "Text of the passkey picker window, the site is shown below it"
+  },
+  "passkeyPickerFallbackButton": {
+    "message": "Anderen Passkey oder Sicherheitsschlüssel verwenden",
+    "description": "Button in the passkey picker window that hands the request to the browser"
   }
 }

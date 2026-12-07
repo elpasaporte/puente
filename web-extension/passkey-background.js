@@ -15,6 +15,7 @@ const PASSKEY_ERROR_NAMES = [
     'TypeError',
 ];
 const PASSKEY_FALLBACK = Object.freeze({ outcome: 'fallback' });
+const PASSKEY_NOT_ALLOWED = Object.freeze({ outcome: 'error', name: 'NotAllowedError' });
 
 // The secure contexts the extension can match. Scripts only run in the top
 // frame, so the page and the origin it reports are the same document.
@@ -110,17 +111,107 @@ function handleCreate(ceremony, origin, options) {
     return _sendCeremonyMessage(ceremony, { type: 'passkeyCreate', origin, options }).then(passkeyOutcome);
 }
 
-function handleGet(ceremony, origin, options) {
-    return _sendCeremonyMessage(ceremony, { type: 'passkeyQuery', origin, options }).then((query) => {
-        if (!Array.isArray(query.credentials)) {
-            return passkeyOutcome(query);
-        }
-        if (query.credentials.length !== 1) {
-            return PASSKEY_FALLBACK;
-        }
-        const message = { type: 'passkeyGet', origin, options, credential_id: query.credentials[0].id };
-        return _sendCeremonyMessage(ceremony, message).then(passkeyOutcome);
+// Lets the user pick one of several passkeys in a popup window. Resolves
+// with { credentialId } or with the outcome for the page.
+function choosePasskey(ceremony, origin, credentials) {
+    const url = `${browser.runtime.getURL('passkey.html')}?request=${ceremony.request}`;
+    return new Promise((resolve) => {
+        let windowId;
+        let cancelled = false;
+        const closeWindow = () => browser.windows.remove(windowId).catch(logError);
+        const onRemoved = (removedId) => {
+            if (removedId === windowId) {
+                settle(PASSKEY_NOT_ALLOWED);
+            }
+        };
+        const settle = (result) => {
+            browser.windows.onRemoved.removeListener(onRemoved);
+            ceremony.picker = null;
+            resolve(result);
+        };
+
+        ceremony.picker = {
+            url,
+            origin,
+            candidates: credentials.map(({ id, entry, user_name, user_display_name }) => ({
+                id,
+                entry,
+                user_name,
+                user_display_name,
+            })),
+            choose: (result) => {
+                settle(result);
+                closeWindow();
+            },
+        };
+        ceremony.cancel = () => {
+            cancelled = true;
+            if (windowId !== undefined) {
+                closeWindow();
+            }
+        };
+        browser.windows.onRemoved.addListener(onRemoved);
+        browser.windows
+            .create({ url, type: 'popup', width: 450, height: 280 })
+            .then((popupWindow) => {
+                windowId = popupWindow.id;
+                if (cancelled) {
+                    closeWindow();
+                }
+            })
+            .catch((error) => {
+                logError(error);
+                settle(PASSKEY_FALLBACK);
+            });
     });
+}
+
+function handleGet(ceremony, origin, options) {
+    return _sendCeremonyMessage(ceremony, { type: 'passkeyQuery', origin, options })
+        .then((query) => {
+            if (!Array.isArray(query.credentials)) {
+                return passkeyOutcome(query);
+            }
+            if (query.credentials.length === 0) {
+                return PASSKEY_FALLBACK;
+            }
+            if (query.credentials.length === 1) {
+                return { credentialId: query.credentials[0].id };
+            }
+            return choosePasskey(ceremony, origin, query.credentials);
+        })
+        .then((choice) => {
+            if (!choice.credentialId) {
+                return choice;
+            }
+            const message = { type: 'passkeyGet', origin, options, credential_id: choice.credentialId };
+            return _sendCeremonyMessage(ceremony, message).then(passkeyOutcome);
+        });
+}
+
+// Answers the messages of the popup window of choosePasskey. Only the
+// window opened for the pending request is answered.
+function processPasskeyPickerMessage(message, senderUrl) {
+    const picker = pendingPasskey?.picker;
+    if (!picker || message.request !== pendingPasskey.request || senderUrl !== picker.url) {
+        throw new Error('No passkey request is waiting for this window.');
+    }
+
+    switch (message.type) {
+        case 'PASSKEY_CANDIDATES':
+            return Promise.resolve({ origin: picker.origin, candidates: picker.candidates });
+        case 'PASSKEY_SELECT': {
+            const candidate = picker.candidates.find((c) => c.id === message.credentialId);
+            if (!candidate) {
+                throw new Error('The passkey is not one of the candidates.');
+            }
+            picker.choose({ credentialId: candidate.id });
+            return Promise.resolve();
+        }
+        default: // PASSKEY_FALLBACK
+            picker.choose(PASSKEY_FALLBACK);
+            return Promise.resolve();
+    }
 }
 
 function _cancelCeremony(ceremony) {
@@ -142,7 +233,7 @@ function _handlePasskeyRequest(port, message) {
             return PASSKEY_FALLBACK;
         }
         // The handler sets ceremony.cancel before the port can disconnect.
-        const ceremony = {};
+        const ceremony = { request: crypto.randomUUID() };
         const onDisconnect = () => _cancelCeremony(ceremony);
         pendingPasskey = ceremony;
         port.onDisconnect.addListener(onDisconnect);
@@ -225,6 +316,7 @@ try {
         passkeyOriginFromSender,
         passkeyOutcome,
         onPasskeyConnect,
+        processPasskeyPickerMessage,
         syncPasskeyScripts,
         initPasskeys,
     };

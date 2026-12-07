@@ -431,3 +431,172 @@ describe('onPasskeyConnect', () => {
         expect(port.postMessage).toHaveBeenCalled();
     });
 });
+
+describe('passkey picker', () => {
+    const candidates = [
+        { id: 'AQID', entry: 'passkeys/example.com/alice', user_name: 'alice', user_display_name: 'Alice', x: 1 },
+        { id: 'BAU', entry: 'passkeys/example.com/bob', user_name: 'bob', user_display_name: 'Bob' },
+    ];
+
+    async function startPicker() {
+        answerNative({ credentials: candidates }, { credential });
+        const port = await request({ kind: 'get', options });
+        const url = browser.windows.create.mock.calls[0][0].url;
+        return { port, url, request: new URL(url).searchParams.get('request') };
+    }
+
+    function pick(picker, type, extra) {
+        return passkey.processPasskeyPickerMessage({ type, request: picker.request, ...extra }, picker.url);
+    }
+
+    function closeWindow(windowId) {
+        browser.windows.onRemoved.addListener.mock.calls[0][0](windowId);
+    }
+
+    beforeEach(() => {
+        browser.windows.create.mockResolvedValue({ id: 7 });
+        browser.windows.remove.mockResolvedValue();
+    });
+
+    test('opens a popup window for several passkeys', async () => {
+        const picker = await startPicker();
+
+        expect(browser.windows.create).toHaveBeenCalledWith({
+            url: `chrome-extension://mock-id/passkey.html?request=${picker.request}`,
+            type: 'popup',
+            width: 450,
+            height: 280,
+        });
+        expect(picker.request).toMatch(/^[0-9a-f-]{36}$/);
+        expect(picker.port.postMessage).not.toHaveBeenCalled();
+    });
+
+    test('tells the window the site and the accounts', async () => {
+        const picker = await startPicker();
+
+        await expect(pick(picker, 'PASSKEY_CANDIDATES')).resolves.toEqual({
+            origin: 'https://login.example.com',
+            candidates: [
+                { id: 'AQID', entry: 'passkeys/example.com/alice', user_name: 'alice', user_display_name: 'Alice' },
+                { id: 'BAU', entry: 'passkeys/example.com/bob', user_name: 'bob', user_display_name: 'Bob' },
+            ],
+        });
+    });
+
+    test('signs in with the selected passkey', async () => {
+        const picker = await startPicker();
+        await pick(picker, 'PASSKEY_SELECT', { credentialId: 'BAU' });
+        await flush();
+
+        expect(browser.windows.remove).toHaveBeenCalledWith(7);
+        expect(nativeRequests()[1]).toEqual({
+            type: 'passkeyGet',
+            origin: 'https://login.example.com',
+            options,
+            credential_id: 'BAU',
+        });
+        expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'credential', credential });
+    });
+
+    test('refuses a passkey that is not a candidate', async () => {
+        const picker = await startPicker();
+
+        expect(() => pick(picker, 'PASSKEY_SELECT', { credentialId: 'other' })).toThrow();
+        expect(browser.windows.remove).not.toHaveBeenCalled();
+    });
+
+    test('hands the request to the browser', async () => {
+        const picker = await startPicker();
+        await pick(picker, 'PASSKEY_FALLBACK');
+        await flush();
+
+        expect(browser.windows.remove).toHaveBeenCalledWith(7);
+        expect(nativePorts).toHaveLength(1);
+        expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'fallback' });
+    });
+
+    test('is refused once answered', async () => {
+        const picker = await startPicker();
+        await pick(picker, 'PASSKEY_FALLBACK');
+        await flush();
+
+        expect(() => pick(picker, 'PASSKEY_CANDIDATES')).toThrow();
+    });
+
+    test('refuses when the user closes the window', async () => {
+        const picker = await startPicker();
+        closeWindow(8);
+        await flush();
+        expect(picker.port.postMessage).not.toHaveBeenCalled();
+
+        closeWindow(7);
+        await flush();
+        expect(picker.port.postMessage).toHaveBeenCalledWith({ outcome: 'error', name: 'NotAllowedError' });
+        expect(nativePorts).toHaveLength(1);
+    });
+
+    test('logs a window that can not be closed', async () => {
+        browser.windows.remove.mockRejectedValue(new Error('No window with id: 7'));
+        const picker = await startPicker();
+        await pick(picker, 'PASSKEY_FALLBACK');
+        await flush();
+
+        expect(logError).toHaveBeenCalledWith(new Error('No window with id: 7'));
+    });
+
+    test('falls back if no window can be opened', async () => {
+        browser.windows.create.mockRejectedValue(new Error('no windows'));
+        answerNative({ credentials: candidates });
+
+        expect(await outcome({ kind: 'get', options })).toEqual({ outcome: 'fallback' });
+    });
+
+    test('closes the window when the page goes away', async () => {
+        const picker = await startPicker();
+        picker.port.onDisconnect.emit(picker.port);
+        await flush();
+
+        expect(browser.windows.remove).toHaveBeenCalledWith(7);
+        expect(() => pick(picker, 'PASSKEY_CANDIDATES')).toThrow();
+    });
+
+    test('closes a window that opens after the page went away', async () => {
+        let opened;
+        browser.windows.create.mockReturnValue(
+            new Promise((resolve) => {
+                opened = resolve;
+            })
+        );
+        const picker = await startPicker();
+        picker.port.onDisconnect.emit(picker.port);
+        expect(browser.windows.remove).not.toHaveBeenCalled();
+
+        opened({ id: 7 });
+        await flush();
+        expect(browser.windows.remove).toHaveBeenCalledWith(7);
+    });
+
+    test.each([
+        ['another request', () => ({ type: 'PASSKEY_CANDIDATES', request: 'other' }), (picker) => picker.url],
+        [
+            'another page',
+            (picker) => ({ type: 'PASSKEY_CANDIDATES', request: picker.request }),
+            (picker) => `chrome-extension://mock-id/gopassbridge.html?request=${picker.request}`,
+        ],
+    ])('refuses %s', async (_, message, url) => {
+        const picker = await startPicker();
+
+        expect(() => passkey.processPasskeyPickerMessage(message(picker), url(picker))).toThrow();
+    });
+
+    test('refuses without a pending request', () => {
+        expect(() => passkey.processPasskeyPickerMessage({ type: 'PASSKEY_CANDIDATES' }, 'x')).toThrow();
+    });
+
+    test('refuses while no window is shown', async () => {
+        answerNative(NO_ANSWER);
+        await request({ kind: 'create', options });
+
+        expect(() => passkey.processPasskeyPickerMessage({ type: 'PASSKEY_CANDIDATES' }, 'x')).toThrow();
+    });
+});

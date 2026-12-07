@@ -78,6 +78,10 @@ function _processTabMessage(message, senderUrl) {
     switch (message.type) {
         case 'LOGIN_TAB':
             return _tryToResolveCurrentAuthRequest(entry, senderUrl);
+        case 'PASSKEY_CANDIDATES':
+        case 'PASSKEY_SELECT':
+        case 'PASSKEY_FALLBACK':
+            return processPasskeyPickerMessage(message, senderUrl);
         default:
             throw new Error(
                 `Background script received unexpected message ${JSON.stringify(
