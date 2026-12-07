@@ -1,8 +1,18 @@
 /* The options page; the shared look is in theme.css. */
 
+/*
+ * The page opens in its own tab (open_in_tab in the manifests), but it must
+ * also look right in a narrow window: it never scrolls sideways.
+ */
 body {
-    min-width: 600px;
+    min-height: 100vh;
     font-size: 14px;
+}
+
+/* No switch slides while the stored settings are put in place. */
+body.loading input[type='checkbox'],
+body.loading input[type='checkbox']::after {
+    transition: none;
 }
 
 .container {
@@ -34,6 +44,17 @@ body {
 
 .card {
     padding: 18px 20px;
+}
+
+@media (max-width: 520px) {
+    .container {
+        padding: 16px 12px 28px;
+        gap: 12px;
+    }
+
+    .card {
+        padding: 14px 16px;
+    }
 }
 
 .card h2 {

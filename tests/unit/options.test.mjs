@@ -59,6 +59,22 @@ describe('Init', () => {
         await options.init();
     });
 
+    test('Turns the switch animations on once the settings are shown', async () => {
+        document.body.classList.add('loading');
+        await options.init();
+        expect(document.getElementById('submitafterfill').checked).toBe(true);
+        await vi.advanceTimersByTimeAsync(100);
+        expect(document.body.classList.contains('loading')).toBe(false);
+    });
+
+    test('Turns the switch animations on when the settings cannot be read', async () => {
+        document.body.classList.add('loading');
+        global.getSettings.mockRejectedValue(new Error('no storage'));
+        await options.init();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(document.body.classList.contains('loading')).toBe(false);
+    });
+
     test('Ignores settings keys without matching elements', async () => {
         global.getSettings.mockResolvedValue({ nonExistentId: 'value', defaultfolder: 'Folder' });
         await options.init();

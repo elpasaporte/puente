@@ -12,20 +12,29 @@ function init() {
         clearButton.addEventListener('click', resetSettings);
     }
 
-    return getSettings().then((settings) => {
-        const checkboxes = document.querySelectorAll('input[type=checkbox]');
-        checkboxes.forEach((checkbox) => {
-            checkbox.addEventListener('change', _onCheckboxChange);
-        });
+    return getSettings()
+        .then((settings) => {
+            const checkboxes = document.querySelectorAll('input[type=checkbox]');
+            checkboxes.forEach((checkbox) => {
+                checkbox.addEventListener('change', _onCheckboxChange);
+            });
 
-        const textinputs = document.querySelectorAll('input[type=text]');
-        textinputs.forEach((textinput) => {
-            textinput.addEventListener('input', _onTextinputChange);
-        });
+            const textinputs = document.querySelectorAll('input[type=text]');
+            textinputs.forEach((textinput) => {
+                textinput.addEventListener('input', _onTextinputChange);
+            });
 
-        resetViewState(settings);
-        console.log('Options initialized');
-    }, logError);
+            resetViewState(settings);
+            console.log('Options initialized');
+        }, logError)
+        .finally(_showSwitchAnimations);
+}
+
+// The switches animate only after the stored settings are shown, so the page does not move as it opens.
+function _showSwitchAnimations() {
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => document.body.classList.remove('loading'));
+    });
 }
 
 function resetViewState(settings) {

@@ -37,13 +37,13 @@
   },
 
   "options_ui": {
+    "open_in_tab": true,
     "page": "options.html"
   },
 
   "default_locale": "en",
 
   "action": {
-    "browser_style": true,
     "default_icon": {
       "16": "icons/puente-16.png",
       "32": "icons/puente-32.png",
