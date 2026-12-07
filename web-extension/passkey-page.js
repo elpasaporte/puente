@@ -1,0 +1,152 @@
+'use strict';
+
+// Runs in the world of the web page. Everything stays inside this function,
+// so that the page sees no new globals.
+(() => {
+    function isArrayBuffer(value) {
+        return Object.prototype.toString.call(value) === '[object ArrayBuffer]';
+    }
+
+    function isBufferSource(value) {
+        return isArrayBuffer(value) || ArrayBuffer.isView(value);
+    }
+
+    function toBase64url(source) {
+        const bytes = isArrayBuffer(source)
+            ? new Uint8Array(source)
+            : new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+        let binary = '';
+        for (const byte of bytes) {
+            binary += String.fromCharCode(byte);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromBase64url(text) {
+        const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    // Converts options to their JSON form: binary values become base64url
+    // strings, undefined values and functions are left out.
+    function toJSONValue(value) {
+        if (isBufferSource(value)) {
+            return toBase64url(value);
+        }
+        if (Array.isArray(value)) {
+            return value.map(toJSONValue);
+        }
+        if (value !== null && typeof value === 'object') {
+            const result = {};
+            for (const [key, item] of Object.entries(value)) {
+                if (item !== undefined && typeof item !== 'function') {
+                    result[key] = toJSONValue(item);
+                }
+            }
+            return result;
+        }
+        return value;
+    }
+
+    // Throws for a value the browser would refuse with a TypeError, so that
+    // the call is handed to the browser, which raises the correct error.
+    function requireBufferSource(value) {
+        if (!isBufferSource(value)) {
+            throw new TypeError('Expected a BufferSource');
+        }
+    }
+
+    function requireCredentialIds(descriptors) {
+        for (const descriptor of descriptors || []) {
+            requireBufferSource(descriptor.id);
+        }
+    }
+
+    // Web IDL converts timeout to an unsigned long. An omitted timeout stays
+    // omitted.
+    function normalizeTimeout(json) {
+        if (json.timeout !== undefined) {
+            json.timeout = json.timeout >>> 0;
+        }
+        return json;
+    }
+
+    function creationOptionsToJSON(publicKey) {
+        requireBufferSource(publicKey.challenge);
+        requireBufferSource(publicKey.user.id);
+        requireCredentialIds(publicKey.excludeCredentials);
+        const json = normalizeTimeout(toJSONValue(publicKey));
+        if (Array.isArray(json.pubKeyCredParams)) {
+            // Web IDL converts alg to a long.
+            json.pubKeyCredParams = json.pubKeyCredParams.map((param) => ({ ...param, alg: param.alg | 0 }));
+        }
+        return json;
+    }
+
+    function requestOptionsToJSON(publicKey) {
+        requireBufferSource(publicKey.challenge);
+        requireCredentialIds(publicKey.allowCredentials);
+        return normalizeTimeout(toJSONValue(publicKey));
+    }
+
+    // Returns an object with the prototype of a native object and the given
+    // values as its own properties. The prototype only has getters, so the
+    // values can not be assigned.
+    function withPrototype(prototype, values) {
+        const descriptors = {};
+        for (const [key, value] of Object.entries(values)) {
+            descriptors[key] = { value, enumerable: true, configurable: true };
+        }
+        return Object.create(prototype, descriptors);
+    }
+
+    function attestationResponse(response) {
+        return withPrototype(AuthenticatorAttestationResponse.prototype, {
+            clientDataJSON: fromBase64url(response.clientDataJSON),
+            attestationObject: fromBase64url(response.attestationObject),
+            getTransports: () => [...(response.transports || [])],
+            getAuthenticatorData: () => fromBase64url(response.authenticatorData),
+            getPublicKey: () => (response.publicKey ? fromBase64url(response.publicKey) : null),
+            getPublicKeyAlgorithm: () => response.publicKeyAlgorithm,
+        });
+    }
+
+    function assertionResponse(response) {
+        return withPrototype(AuthenticatorAssertionResponse.prototype, {
+            clientDataJSON: fromBase64url(response.clientDataJSON),
+            authenticatorData: fromBase64url(response.authenticatorData),
+            signature: fromBase64url(response.signature),
+            userHandle: response.userHandle ? fromBase64url(response.userHandle) : null,
+        });
+    }
+
+    // Builds the PublicKeyCredential for the page from the JSON text of a
+    // RegistrationResponseJSON (create) or an AuthenticationResponseJSON (get).
+    function toPublicKeyCredential(kind, text) {
+        const json = JSON.parse(text);
+        return withPrototype(PublicKeyCredential.prototype, {
+            id: json.id,
+            rawId: fromBase64url(json.rawId),
+            type: json.type,
+            authenticatorAttachment: json.authenticatorAttachment ?? null,
+            response: kind === 'create' ? attestationResponse(json.response) : assertionResponse(json.response),
+            getClientExtensionResults: () => JSON.parse(text).clientExtensionResults ?? {},
+            toJSON: () => JSON.parse(text),
+        });
+    }
+
+    try {
+        module.exports = {
+            toBase64url,
+            fromBase64url,
+            toJSONValue,
+            creationOptionsToJSON,
+            requestOptionsToJSON,
+            toPublicKeyCredential,
+        };
+    } catch (_) {}
+})();
