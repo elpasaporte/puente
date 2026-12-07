@@ -15,6 +15,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     permissions:
       contents: write
     env:
@@ -53,18 +54,36 @@ jobs:
         env:
           CI: true
 
-      - name: Sign the Firefox package (unlisted)
+      # Mozilla refuses a version it has already, and a first signature can
+      # wait in its review queue for longer than one run. So the package is
+      # submitted only once, and the next step waits for the signature: when
+      # it gives up, run this job again later and it continues from there.
+      - name: Submit the Firefox package to Mozilla (unlisted)
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
+          status=0
+          node scripts/amo.mjs exists "${VERSION#v}" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "Mozilla has ${VERSION#v} already; not submitted again."
+            exit 0
+          elif [ "$status" -ne 1 ]; then
+            exit "$status"
+          fi
           node_modules/.bin/web-ext sign \
             --source-dir firefox-release \
             --artifacts-dir web-ext-artifacts \
             --channel unlisted \
+            --approval-timeout 0 \
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET"
-          mv web-ext-artifacts/*.xpi "puente-${VERSION#v}.xpi"
+
+      - name: Download the package Mozilla signed
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/amo.mjs download "${VERSION#v}" "puente-${VERSION#v}.xpi" 120
 
       - name: Package for Chrome
         run: cd chrome-release && zip -qr "../puente-${VERSION#v}-chrome.zip" .

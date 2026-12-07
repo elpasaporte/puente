@@ -9,6 +9,7 @@
     "includes": [
       "*.json",
       "manifests/**",
+      "scripts/**",
       "tests/**",
       "!tests/unit/login_pages",
       "!tests/vectors",
