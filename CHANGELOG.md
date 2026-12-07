@@ -1,3 +1,8 @@
+## 2.2.2 / 2026-12-07
+
+* Chrome shows the site's icon in the popup again, from its own favicon cache, without a Content Security Policy error
+* A description that names passkeys, for the Chrome Web Store
+
 ## 2.2.1 / 2026-12-07
 
 * The settings page opens in its own tab, keeps the glass design in Firefox, fits a narrow window, and its switches no longer slide as it opens

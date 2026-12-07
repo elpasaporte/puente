@@ -1,6 +1,6 @@
 {
   "extensionDescription": {
-    "message": "Puente ermöglicht das Durchsuchen und Einfügen von Anmeldedaten aus dem Gopass Passwort Manager.",
+    "message": "Füllt Logins und Passkeys aus deinem gopass-Passwortspeicher aus, über gopass-jsonapi auf deinem Computer.",
     "description": "Description of the extension."
   },
   "browserActionTitle": {
