@@ -108,3 +108,7 @@ To start with development of this extension
 * run `npm test` to run all unit tests, linters and auto-formatters
 * run `npm run test:e2e` to run Playwright tests within a temporary Docker container
 * run `make run-firefox` to start an empty Firefox profile with the extension loaded and a debugger open
+
+### Passkey test vectors
+
+The passkey unit tests in `tests/unit/passkey-vectors.test.mjs` check the extension against the shared test vectors of [formato](https://github.com/elpasaporte/formato), which gopass's own `pkg/passkey` made. `tests/vectors/gopass-1.17.6.json` is a pinned copy and `tests/vectors/VECTORS_REF` names the formato commit it comes from. Never edit either by hand: `pnpm vectors <formato checkout>` copies the file as committed at the checkout's HEAD, `pnpm vectors <commit>` downloads it from GitHub at that full commit hash, and both write `VECTORS_REF`. CI does not compare the copy with formato yet, because formato is not public; a CI step that downloads the file at `VECTORS_REF` and fails on a difference is the follow-up.

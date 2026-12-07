@@ -11,7 +11,8 @@
     "lint": "npm run lint:biome && npm run lint:webext",
     "lint:webext": "web-ext -s firefox-release lint --self-hosted",
     "lint:biome": "biome check --error-on-warnings",
-    "format": "biome check --write"
+    "format": "biome check --write",
+    "vectors": "./tests/vectors/sync.sh"
   },
   "type": "commonjs",
   "repository": {
