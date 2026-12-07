@@ -26,7 +26,7 @@ describe('create', () => {
             path.join(import.meta.dirname, '../../web-extension/gopassbridge.html'),
             'utf8'
         );
-        create = await import('gopassbridge/web-extension/create.js');
+        create = await import('../../web-extension/create.js');
     });
 
     test('doAbort switches to search', () => {

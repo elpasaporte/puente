@@ -1,7 +1,7 @@
 {
-  "name": "gopassbridge",
-  "version": "2.1.1",
-  "description": "Gopass Bridge allows searching and inserting login credentials from the gopass password manager",
+  "name": "puente",
+  "version": "2.2.0",
+  "description": "Puente allows searching and inserting login credentials from the gopass password manager",
   "main": "web-extension/gopassbridge.js",
   "scripts": {
     "test": "npm run lint && npm run test:vitest",
@@ -9,14 +9,14 @@
     "test:e2e": "./tests/e2e/run_docker.sh",
     "test:e2e:internal": "playwright test -c tests/e2e/setup/playwright.config.mjs",
     "lint": "npm run lint:biome && npm run lint:webext",
-    "lint:webext": "web-ext -s firefox-release lint",
+    "lint:webext": "web-ext -s firefox-release lint --self-hosted",
     "lint:biome": "biome check --error-on-warnings",
     "format": "biome check --write"
   },
   "type": "commonjs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gopasspw/gopassbridge.git"
+    "url": "git+https://github.com/elpasaporte/puente.git"
   },
   "keywords": [
     "gopass",
@@ -26,9 +26,9 @@
   "author": "Martin Hoefling",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/gopasspw/gopassbridge/issues"
+    "url": "https://github.com/elpasaporte/puente/issues"
   },
-  "homepage": "https://github.com/gopasspw/gopassbridge#readme",
+  "homepage": "https://github.com/elpasaporte/puente#readme",
   "dependencies": {},
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",

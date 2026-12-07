@@ -252,7 +252,7 @@ function processMessage(message) {
 
 browser.runtime.onMessage.addListener(processMessage);
 
-console.log('Content script for gopassbridge initialized');
+console.log('Content script for puente initialized');
 
 try {
     module.exports = {

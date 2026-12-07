@@ -21,7 +21,7 @@ describe('onEntryData', () => {
         global.getSettings = vi.fn();
         global.getSettings.mockResolvedValue({ omitkeys: 'otpauth, muh' });
 
-        details = await import('gopassbridge/web-extension/details.js');
+        details = await import('../../web-extension/details.js');
 
         document.body.innerHTML = '';
         loginElement = document.createElement('div');

@@ -25,7 +25,7 @@ release: package
 		rm -f chrome.zip
 		cd chrome-release; zip -r ../chrome.zip .
 
-		$(LOCAL_WEB_EXT) -s $(CURDIR)/firefox-release lint
+		$(LOCAL_WEB_EXT) -s $(CURDIR)/firefox-release lint --self-hosted
 		$(LOCAL_WEB_EXT) -s $(CURDIR)/firefox-release build --overwrite-dest
 
 clean:

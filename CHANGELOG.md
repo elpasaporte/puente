@@ -1,3 +1,11 @@
+## 2.2.0 / 2026-12-07
+
+* The first release of puente, El Pasaporte's fork of gopassbridge
+* Named Puente, with the El Pasaporte logo; the Firefox ID is `puente@elpasaporte.github.io`, signed unlisted and updated from the GitHub releases
+* Passkeys stored in gopass: sign in and register on websites through gopass-jsonapi 1.17.6 (option "Use passkeys from gopass")
+* A glass design for the popup, the passkey picker and the options
+* Firefox 128 and Chrome 105 or newer
+
 ## 2.1.1 / 2025-11-28
 
 * Specify "No data collection" for Firefox (#310)

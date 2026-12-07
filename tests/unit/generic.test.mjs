@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 let generic;
 
 beforeEach(async () => {
-    generic = await import('gopassbridge/web-extension/generic.js');
+    generic = await import('../../web-extension/generic.js');
 });
 
 describe('executeOnSetting', () => {
@@ -116,7 +116,7 @@ describe('showNotificationOnSetting', () => {
                 {
                     type: 'basic',
                     iconUrl: 'chrome-extension://mock-id/icons/puente-96.png',
-                    title: 'gopassbridge',
+                    title: 'Puente',
                     message: 'this is just a test!',
                 },
             ],

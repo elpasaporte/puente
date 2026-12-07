@@ -4,6 +4,14 @@
 
 *Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte): a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) with gopass passkeys and a glass design. It talks to gopass through `gopass-jsonapi`, as gopassbridge does. The [Homebrew tap](https://github.com/elpasaporte/homebrew-tap) installs the native-messaging host with `brew install elpasaporte/tap/puente-host`.
 
+## Install puente
+
+1. Install the native-messaging host and register it with your browsers: `brew install elpasaporte/tap/puente-host`, then `puente-setup install`.
+2. Firefox: open the newest [release](https://github.com/elpasaporte/puente/releases/latest) in Firefox and click `puente-X.Y.Z.xpi`. Mozilla signs it, but it is not listed on addons.mozilla.org; Firefox updates it from the `updates.json` of the newest release.
+3. Chrome: run `make develop` in a clone, open `chrome://extensions`, turn on developer mode, and load the `chrome` folder with "Load unpacked". The `-chrome.zip` of a release holds the same folder.
+
+puente's Firefox ID is `puente@elpasaporte.github.io`, so it does not replace gopassbridge from addons.mozilla.org; remove that one first. A tag `vX.Y.Z` releases a new version: see [RELEASE.md](RELEASE.md).
+
 The rest of this file is gopassbridge's own README, kept as upstream wrote it.
 
 ![Build Status](https://github.com/gopasspw/gopassbridge/actions/workflows/nodejs.yml/badge.svg?branch=master)

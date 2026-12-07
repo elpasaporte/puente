@@ -42,7 +42,7 @@ beforeEach(async () => {
     setFeaturePolicy(undefined);
     setVisibility('visible');
     vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-    content = await import('gopassbridge/web-extension/passkey-content.js');
+    content = await import('../../web-extension/passkey-content.js');
 });
 
 afterEach(() => {

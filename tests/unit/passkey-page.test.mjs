@@ -72,7 +72,7 @@ function stubBrowser() {
 beforeEach(async () => {
     stubBrowser();
     vi.spyOn(window, 'postMessage').mockImplementation(() => {});
-    page = await import('gopassbridge/web-extension/passkey-page.js');
+    page = await import('../../web-extension/passkey-page.js');
 });
 
 describe('base64url', () => {
@@ -314,7 +314,7 @@ describe('toPublicKeyCredential', () => {
 describe('install', () => {
     async function reload() {
         vi.resetModules();
-        await import('gopassbridge/web-extension/passkey-page.js');
+        await import('../../web-extension/passkey-page.js');
     }
 
     test('replaces create and get', () => {

@@ -53,7 +53,7 @@ describe('gopassbridge', () => {
         checkVersionMock = vi.fn().mockResolvedValue();
         vi.stubGlobal('checkVersion', checkVersionMock);
 
-        gopassbridge = await import('gopassbridge/web-extension/gopassbridge.js');
+        gopassbridge = await import('../../web-extension/gopassbridge.js');
     });
 
     describe('on startup', () => {

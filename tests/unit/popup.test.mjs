@@ -17,7 +17,7 @@ describe('popup', () => {
         global.currentPageUrl = 'http://domain.test';
         global.openURLOnEvent = vi.fn();
 
-        popup = await import('gopassbridge/web-extension/popup.js');
+        popup = await import('../../web-extension/popup.js');
 
         document.body.innerHTML = fs.readFileSync(
             path.join(import.meta.dirname, '../../web-extension/gopassbridge.html'),

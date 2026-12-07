@@ -2,14 +2,14 @@
 
 ## Supported Versions
 
-These versions of gopassbridge are currently supported with security updates:
+These versions of puente are currently supported with security updates:
 
 | Version | Supported          |
 |---------|--------------------|
-| 2.x.x   | :white_check_mark: |
-| < 2.0   | :x:                |
+| 2.2.x   | :white_check_mark: |
+| < 2.2   | :x:                |
 
-These browsers are actively supported for usage with gopassbridge:
+These browsers are actively supported for usage with puente:
 
 | Browser          | Supported          |
 | ---------------- | ------------------ |
@@ -23,6 +23,6 @@ Other browsers or versions may work, but are only supported on a best-effort bas
 
 Please read the [gopass security policy](https://github.com/gopasspw/gopass/security) first.
 
-Please report security issues or vulnerabilities with the "Report a vulnerability" button [on GitHub](https://github.com/gopasspw/gopassbridge/security).
+Please report security issues or vulnerabilities with the "Report a vulnerability" button [on GitHub](https://github.com/elpasaporte/puente/security).
 
-In case you are unsure, please send an email to gopassbridge-dev@googlegroups.com.
+A vulnerability that is also in gopassbridge belongs to [gopassbridge's security policy](https://github.com/gopasspw/gopassbridge/security) too.

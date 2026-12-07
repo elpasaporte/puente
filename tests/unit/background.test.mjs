@@ -46,7 +46,7 @@ describe('background', () => {
         processPasskeyPickerMessageMock = vi.fn(() => Promise.resolve('picker answer'));
         vi.stubGlobal('processPasskeyPickerMessage', processPasskeyPickerMessageMock);
 
-        background = await import('gopassbridge/web-extension/background.js');
+        background = await import('../../web-extension/background.js');
     });
 
     describe('init', () => {

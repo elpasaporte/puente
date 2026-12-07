@@ -1,6 +1,6 @@
 {
   "extensionDescription": {
-    "message": "Gopass Bridge allows searching and inserting login credentials from the gopass password manager.",
+    "message": "Puente allows searching and inserting login credentials from the gopass password manager.",
     "description": "Description of the extension."
   },
   "browserActionTitle": {
@@ -104,7 +104,7 @@
     "description": "Text of changelog",
     "placeholders": {
       "url": {
-        "content": "https://github.com/gopasspw/gopassbridge/blob/master/CHANGELOG.md"
+        "content": "https://github.com/elpasaporte/puente/blob/main/CHANGELOG.md"
       }
     }
   },

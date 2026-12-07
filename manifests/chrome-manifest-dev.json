@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "short_name": "gopassbridge",
-  "name": "Gopass Bridge",
-  "version": "2.1.1",
+  "short_name": "puente",
+  "name": "Puente",
+  "version": "2.2.0",
   "description": "__MSG_extensionDescription__",
   "author": "Martin Hoefling",
-  "homepage_url": "https://github.com/gopasspw/gopassbridge",
+  "homepage_url": "https://github.com/elpasaporte/puente",
   "incognito": "split",
 
   "icons": {

@@ -124,7 +124,7 @@ function showNotificationOnSetting(message) {
         browser.notifications.create({
             type: 'basic',
             iconUrl: browser.runtime.getURL('icons/puente-96.png'),
-            title: 'gopassbridge',
+            title: 'Puente',
             message: message,
         });
     });

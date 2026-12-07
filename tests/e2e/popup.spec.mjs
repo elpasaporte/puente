@@ -6,7 +6,7 @@ test.beforeEach(async ({ page, extensionId }) => {
 });
 
 test('popup loads successfully', async ({ page }) => {
-    await expect(page).toHaveTitle('gopass bridge');
+    await expect(page).toHaveTitle('Puente');
 });
 
 test('create a new secret', async ({ page }) => {

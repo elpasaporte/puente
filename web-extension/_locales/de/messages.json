@@ -1,6 +1,6 @@
 {
   "extensionDescription": {
-    "message": "Gopass Bridge ermöglicht das Durchsuchen und Einfügen von Anmeldedaten aus dem Gopass Passwort Manager.",
+    "message": "Puente ermöglicht das Durchsuchen und Einfügen von Anmeldedaten aus dem Gopass Passwort Manager.",
     "description": "Description of the extension."
   },
   "browserActionTitle": {
@@ -104,7 +104,7 @@
     "description": "Text of changelog",
     "placeholders": {
       "url": {
-        "content": "https://github.com/gopasspw/gopassbridge/blob/master/CHANGELOG.md"
+        "content": "https://github.com/elpasaporte/puente/blob/main/CHANGELOG.md"
       }
     }
   },

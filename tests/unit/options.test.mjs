@@ -19,7 +19,7 @@ beforeEach(async () => {
     logErrorMock = vi.fn();
     vi.stubGlobal('logError', logErrorMock);
 
-    options = await import('gopassbridge/web-extension/options.js');
+    options = await import('../../web-extension/options.js');
 });
 
 describe('Init', () => {

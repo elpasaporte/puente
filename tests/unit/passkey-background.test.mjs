@@ -64,7 +64,7 @@ beforeEach(async () => {
     vi.stubGlobal('NATIVE_APP', 'com.justwatch.gopass');
     vi.stubGlobal('showNotificationOnSetting', vi.fn());
     vi.stubGlobal('logError', vi.fn());
-    passkey = await import('gopassbridge/web-extension/passkey-background.js');
+    passkey = await import('../../web-extension/passkey-background.js');
 });
 
 describe('initPasskeys', () => {

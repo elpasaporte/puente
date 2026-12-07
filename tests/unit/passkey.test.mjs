@@ -37,7 +37,7 @@ beforeEach(async () => {
     browser.runtime.sendMessage.mockImplementation((message) =>
         Promise.resolve(message.type === 'PASSKEY_CANDIDATES' ? answer : undefined)
     );
-    picker = await import('gopassbridge/web-extension/passkey.js');
+    picker = await import('../../web-extension/passkey.js');
 });
 
 describe('initPasskeyPicker', () => {

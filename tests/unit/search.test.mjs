@@ -38,7 +38,7 @@ describe('search method', () => {
         vi.stubGlobal('currentTabFavIconUrl', null);
         vi.stubGlobal('searchedUrl', null);
 
-        search = await import('gopassbridge/web-extension/search.js');
+        search = await import('../../web-extension/search.js');
         vi.clearAllTimers();
     });
 

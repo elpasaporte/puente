@@ -51,7 +51,7 @@ describe('content', () => {
         offsetHeightSpy = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(10);
         offsetWidthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(50);
 
-        content = await import('gopassbridge/web-extension/content.js');
+        content = await import('../../web-extension/content.js');
     });
 
     describe('on sample login form', () => {

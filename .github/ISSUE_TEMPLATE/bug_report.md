@@ -26,7 +26,7 @@ If applicable, add screenshots to help explain your problem.
  - OS: [e.g. Ubuntu 24.04.1 LTS, Windows 11 24H2, macOS 14.7]
  - Browser: [e.g. Chrome 129.0.6668.101, Firefox 131.0.2]
    - *Note: Please try reproducing the issue with latest Chrome / Firefox release versions*
- - Gopassbridge version: [e.g. 2.0.0]
+ - Puente version: [e.g. 2.2.0]
  - `gopass --version`: [e.g. gopass 1.15.14 go1.22.5 darwin arm64]
  - `gopass-jsonapi --version`: [e.g. gopass-jsonapi version 1.15.14]
 

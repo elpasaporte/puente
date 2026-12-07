@@ -5,7 +5,7 @@ test.beforeEach(async ({ page, extensionId }) => {
 });
 
 test('options page loads successfully', async ({ page }) => {
-    await expect(page).toHaveTitle('gopass bridge settings');
+    await expect(page).toHaveTitle('Puente settings');
 });
 
 test('can set custom options', async ({ page }) => {
