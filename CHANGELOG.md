@@ -1,3 +1,8 @@
+## 2.4.1 / 2026-12-08
+
+* puente is listed on addons.mozilla.org as `puente-gopass`, so a search in Firefox's add-ons finds it after Mozilla's review; Firefox updates it from there
+* The Firefox manifest no longer names an `update_url`: copies up to 2.4.0 update once from the GitHub release, then from addons.mozilla.org
+
 ## 2.4.0 / 2026-12-08
 
 * A shortcut, `Ctrl+Shift+L` (`Cmd+Shift+L` on a Mac), fills the login for the site without the popup when the site has one entry, and opens the popup when it has several

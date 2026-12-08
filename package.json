@@ -1,6 +1,6 @@
 {
   "name": "puente",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Puente allows searching and inserting login credentials from the gopass password manager",
   "main": "web-extension/gopassbridge.js",
   "scripts": {
