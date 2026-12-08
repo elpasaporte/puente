@@ -109,6 +109,65 @@ body {
     padding-right: 108px;
 }
 
+/* The icon of the entry's top-level folder, from the store's .icons.json,
+   in the hues pasaporte-android uses (ui/icon/LucideIcon.kt). */
+.login.has-folder-icon {
+    position: relative;
+    background-image: none;
+}
+
+.folder-icon {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--icon);
+}
+
+.folder-icon-red {
+    color: #e5484d;
+}
+
+.folder-icon-orange {
+    color: #f76b15;
+}
+
+.folder-icon-yellow {
+    color: #e2a336;
+}
+
+.folder-icon-green {
+    color: #30a46c;
+}
+
+.folder-icon-cyan {
+    color: #00a2c7;
+}
+
+.folder-icon-blue {
+    color: #0090ff;
+}
+
+.folder-icon-purple {
+    color: #8e4ec6;
+}
+
+.folder-icon-pink {
+    color: #d6409f;
+}
+
+.folder-icon-gray {
+    color: #8b8d98;
+}
+
 .login:hover,
 .login:focus-visible {
     outline: none;
@@ -334,7 +393,7 @@ body {
         background-image: url('icons/si-glyph-magnifier-light.svg');
     }
 
-    .login:not(.createlogin):not(#passkey_fallback):not([style]),
+    .login:not(.createlogin):not(#passkey_fallback):not(.has-folder-icon):not([style]),
     .login[style*='si-glyph-key-2'] {
         /* biome-ignore lint/complexity/noImportantStyles: search.js sets the key icon inline */
         background-image: url('icons/si-glyph-key-2-light.svg') !important;

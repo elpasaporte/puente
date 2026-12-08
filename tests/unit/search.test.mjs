@@ -30,6 +30,11 @@ describe('search method', () => {
         vi.stubGlobal('switchToCreateNewDialog', vi.fn());
         vi.stubGlobal('setLocalStorageKey', vi.fn().mockResolvedValue({}));
         vi.stubGlobal('sendNativeAppMessage', vi.fn().mockResolvedValue([]));
+        vi.stubGlobal('loadFolderIcons', vi.fn().mockResolvedValue());
+        vi.stubGlobal(
+            'folderIconFor',
+            vi.fn(() => null)
+        );
 
         window.close = vi.fn();
 
@@ -276,6 +281,23 @@ describe('search method', () => {
             vi.stubGlobal('searchedUrl', 'muh');
             search._onSearchResults([], false);
             expect(createButtonWithCallback.mock.calls.length).toBe(0);
+        });
+
+        test('shows the icon of the folder in place of the key', async () => {
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            folderIconFor.mockImplementation((entry) => (entry.startsWith('aws/') ? icon : null));
+            sendNativeAppMessage.mockResolvedValueOnce(['aws/root']);
+            await search.search('aws');
+            expect(loadFolderIcons).toHaveBeenCalled();
+            expect(createButtonWithCallback.mock.calls[0]).toEqual([
+                {
+                    className: 'login has-folder-icon',
+                    textContent: 'aws/root',
+                    title: '__translated_searchResultLoginTooltip__',
+                },
+                search._onEntryAction,
+            ]);
+            expect(createButtonWithCallback.mock.results[0].value.firstChild).toBe(icon);
         });
 
         describe('modification', () => {

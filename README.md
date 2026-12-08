@@ -2,7 +2,9 @@
 
 ![El Pasaporte logo: a passport with a key on its cover, on a night-blue tile](https://raw.githubusercontent.com/elpasaporte/.github/main/brand/app-icon.svg)
 
-*Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte): a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) with gopass passkeys and a glass design. It talks to gopass through `gopass-jsonapi`, as gopassbridge does. The [Homebrew tap](https://github.com/elpasaporte/homebrew-tap) installs the native-messaging host with `brew install elpasaporte/tap/puente-host`.
+*Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte): a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) with gopass passkeys, folder icons and a glass design. It talks to gopass through [pilar](https://github.com/elpasaporte/pilar), El Pasaporte's copy of `gopass-jsonapi`, and works with `gopass-jsonapi` itself as gopassbridge does. The [Homebrew tap](https://github.com/elpasaporte/homebrew-tap) installs pilar as the native-messaging host with `brew install elpasaporte/tap/puente-host`.
+
+Each search result shows the icon of its top-level folder in the folder's colour, as the Android app [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) does. The icons come from `.icons.json` at the top of the store, which the Android app writes; only pilar can read that file, so with `gopass-jsonapi` the results keep the key.
 
 ## Install puente
 

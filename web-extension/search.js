@@ -69,8 +69,8 @@ function _doSearch(term, queryHost) {
             type: queryHost ? 'queryHost' : 'query',
         };
         message[queryHost ? 'host' : 'query'] = term;
-        return sendNativeAppMessage(message)
-            .then((result) => _onSearchResults(result, queryHost), logAndDisplayError)
+        return Promise.all([sendNativeAppMessage(message), loadFolderIcons()])
+            .then(([result]) => _onSearchResults(result, queryHost), logAndDisplayError)
             .then(resolve, reject);
     });
     return searching;
@@ -153,16 +153,29 @@ const _createAnotherEntryButton = () =>
         switchToCreateNewDialog
     );
 
-const _createSearchResultLoginButton = (item, isHostQuery) =>
-    createButtonWithCallback(
-        {
-            className: 'login',
-            textContent: item,
-            title: i18n.getMessage('searchResultLoginTooltip'),
-            style: `background-image: url('${isHostQuery ? _faviconUrl() : 'icons/si-glyph-key-2.svg'}')`,
-        },
+// An entry in a folder with an icon shows the folder's icon, as
+// pasaporte-android does; any other shows the site's icon or the key.
+function _createSearchResultLoginButton(item, isHostQuery) {
+    const title = i18n.getMessage('searchResultLoginTooltip');
+    const icon = folderIconFor(item);
+    if (!icon) {
+        return createButtonWithCallback(
+            {
+                className: 'login',
+                textContent: item,
+                title,
+                style: `background-image: url('${isHostQuery ? _faviconUrl() : 'icons/si-glyph-key-2.svg'}')`,
+            },
+            _onEntryAction
+        );
+    }
+    const button = createButtonWithCallback(
+        { className: 'login has-folder-icon', textContent: item, title },
         _onEntryAction
     );
+    button.prepend(icon);
+    return button;
+}
 
 const _createSimpleSearchResultButton = (className, text, title, clickHandler) =>
     createButtonWithCallback({ className, title, textContent: text }, (event) => clickHandler(event.target));
