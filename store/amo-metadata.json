@@ -1,0 +1,16 @@
+{
+  "slug": "puente-gopass",
+  "categories": ["privacy-security"],
+  "summary": {
+    "en-US": "Fill logins, one-time codes and passkeys from your gopass password store, through a small native host on your computer."
+  },
+  "description": {
+    "en-US": "puente is the browser extension of El Pasaporte, the set of tools that bring one gopass password store to every device. It reads your store on your own computer through a native-messaging host; nothing leaves your machine.\n\n- Logins: the popup lists the entries for the current site, and a click fills the username and the password.\n- A shortcut: Ctrl+Shift+L fills the login at once when the site has one entry.\n- One-time codes: puente fills the entry's current TOTP code when a page asks for one.\n- Passkeys: sign in and register on websites with passkeys stored in gopass (an option, off by default).\n- Folder icons: the icons and colours of the store's folders, as the Android app shows them.\n- HTTP authentication from the store.\n\npuente needs gopass and its native host on your computer. On macOS and Linux, install the host with Homebrew:\n\nbrew install elpasaporte/tap/puente-host\npuente-setup install\n\npuente is a fork of Gopass Bridge by the gopass team, under the MIT license. Source code and help: https://github.com/elpasaporte/puente"
+  },
+  "homepage": { "en-US": "https://elpasaporte.github.io/" },
+  "support_url": { "en-US": "https://github.com/elpasaporte/puente/issues" },
+  "version": {
+    "license": "MIT",
+    "approval_notes": "puente talks to gopass through native messaging (the host com.justwatch.gopass, from https://github.com/elpasaporte/pilar), so it shows a setup message without the host. vendor/browser-polyfill.js is webextension-polyfill 0.12.0 and vendor/lucide.json is the Lucide icon set (ISC); neither is minified. The code is not built or minified: the package is the source in web-extension/ of https://github.com/elpasaporte/puente, put together by `make package`."
+  }
+}

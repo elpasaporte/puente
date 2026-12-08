@@ -22,7 +22,7 @@
 
 ## Install puente
 
-puente is not on addons.mozilla.org or in the Chrome Web Store yet, so a search in the browser's add-on store does not find it. Install it from this repository's releases.
+puente is on [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/puente-gopass/) from 2.4.1, after Mozilla's review; it waits for Google's review in the Chrome Web Store.
 
 1. Install the native-messaging host and register it with your browsers:
 
@@ -31,7 +31,7 @@ puente is not on addons.mozilla.org or in the Chrome Web Store yet, so a search 
    puente-setup install
    ```
 
-2. **Firefox:** open the [newest release](https://github.com/elpasaporte/puente/releases/latest) in Firefox and click `puente-X.Y.Z.xpi`. Mozilla signs every release, and Firefox updates puente by itself from the release's `updates.json`.
+2. **Firefox:** install [puente from addons.mozilla.org](https://addons.mozilla.org/firefox/addon/puente-gopass/), or search for "puente" in Firefox's add-ons. Firefox updates it by itself. The `puente-X.Y.Z.xpi` of each [release](https://github.com/elpasaporte/puente/releases/latest) is the same signed file.
 3. **Chrome:** download `puente-X.Y.Z-chrome.zip` from the [newest release](https://github.com/elpasaporte/puente/releases/latest) and unpack it, or run `make develop` in a clone. Open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and choose the folder (`chrome` in a clone). Chrome does not update an unpacked extension: load the next release the same way.
 
 puente's Firefox ID is `puente@elpasaporte.github.io`, so it does not replace gopassbridge; remove gopassbridge first, in every browser profile. The host allows both, so gopassbridge keeps working with pilar if you keep it.

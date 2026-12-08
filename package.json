@@ -9,7 +9,7 @@
     "test:e2e": "./tests/e2e/run_docker.sh",
     "test:e2e:internal": "playwright test -c tests/e2e/setup/playwright.config.mjs",
     "lint": "npm run lint:biome && npm run lint:webext",
-    "lint:webext": "web-ext -s firefox-release lint --self-hosted",
+    "lint:webext": "web-ext -s firefox-release lint",
     "lint:biome": "biome check --error-on-warnings",
     "format": "biome check --write",
     "vectors": "./tests/vectors/sync.sh"

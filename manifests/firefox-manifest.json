@@ -19,7 +19,6 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "puente@elpasaporte.github.io",
-      "update_url": "https://github.com/elpasaporte/puente/releases/latest/download/updates.json",
       "strict_min_version": "128.0",
       "data_collection_permissions": {
         "required": [

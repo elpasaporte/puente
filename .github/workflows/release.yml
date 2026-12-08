@@ -1,9 +1,11 @@
 name: Release
 
-# A tag vX.Y.Z builds the extension, has Mozilla sign the Firefox package on
-# the unlisted channel (self-distributed, not on addons.mozilla.org), and
-# publishes a GitHub release with the signed .xpi, the Chrome zip, and the
-# updates.json that the Firefox manifest's update_url reads.
+# A tag vX.Y.Z builds the extension, submits the Firefox package to
+# addons.mozilla.org on the listed channel with the listing in
+# store/amo-metadata.json, and publishes a GitHub release with the signed .xpi,
+# the Chrome zip, and updates.json. Firefox updates a listed copy from
+# addons.mozilla.org; updates.json is for copies up to 2.4.0, whose manifest
+# still names it as update_url.
 on:
   push:
     tags:
@@ -54,11 +56,11 @@ jobs:
         env:
           CI: true
 
-      # Mozilla refuses a version it has already, and a first signature can
+      # Mozilla refuses a version it has already, and a listed version can
       # wait in its review queue for longer than one run. So the package is
       # submitted only once, and the next step waits for the signature: when
       # it gives up, run this job again later and it continues from there.
-      - name: Submit the Firefox package to Mozilla (unlisted)
+      - name: Submit the Firefox package to Mozilla (listed)
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
@@ -74,7 +76,8 @@ jobs:
           node_modules/.bin/web-ext sign \
             --source-dir firefox-release \
             --artifacts-dir web-ext-artifacts \
-            --channel unlisted \
+            --channel listed \
+            --amo-metadata store/amo-metadata.json \
             --approval-timeout 0 \
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET"
