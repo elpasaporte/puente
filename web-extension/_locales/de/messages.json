@@ -1,6 +1,6 @@
 {
   "extensionDescription": {
-    "message": "Füllt Logins und Passkeys aus deinem gopass-Passwortspeicher aus, über gopass-jsonapi auf deinem Computer.",
+    "message": "Füllt Logins, Einmalcodes und Passkeys aus deinem gopass-Passwortspeicher aus, über einen kleinen nativen Host auf deinem Computer.",
     "description": "Description of the extension."
   },
   "browserActionTitle": {
@@ -177,7 +177,7 @@
     "description": "Error when another basic authentication popup is already open"
   },
   "correctlySetup": {
-    "message": "Die Gopass Integration für diesen Browser ist wahrscheinlich nicht installiert. Bitte `gopass-jsonapi configure` ausführen.",
+    "message": "Dein Browser erreicht gopass noch nicht. Installiere den Host mit `brew install elpasaporte/tap/puente-host` und führe dann `puente-setup install` aus.",
     "description": "Error when gopassbridge is not correctly setup"
   },
   "extensionLocale": {
@@ -201,7 +201,29 @@
     "description": "Button in the passkey picker window that hands the request to the browser"
   },
   "optionsPasskeysLabel": {
-    "message": "Passkeys aus gopass zum Anmelden und Registrieren auf Webseiten verwenden (benötigt gopass-jsonapi 1.17.6 oder neuer und ein grafisches Pinentry; offene Seiten danach neu laden)",
+    "message": "Passkeys aus gopass zum Anmelden und Registrieren auf Webseiten verwenden (benötigt pilar oder gopass-jsonapi 1.17.6 oder neuer und ein grafisches Pinentry; offene Seiten danach neu laden)",
     "description": "Label of passkeys checkbox in options"
+  },
+  "signInWithMessage": {
+    "message": "Mit $PROVIDER$ anmelden. Dieser Eintrag hat kein Passwort, daher wurde nur der Benutzername ausgefüllt.",
+    "description": "Ein Eintrag ohne Passwort, mit einem Feld login-method",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "optionsFillOtpLabel": {
+    "message": "Den Einmalcode (TOTP) eines Eintrags ausfüllen, wenn die Seite danach fragt",
+    "description": "Option, Einmalcodes auszufüllen"
+  },
+  "commandFillLogin": {
+    "message": "Login für diese Seite ausfüllen (öffnet das Popup, wenn mehrere Einträge passen)",
+    "description": "Tastenkürzel, das den Login der aktuellen Seite ausfüllt"
+  },
+  "browseFoldersTooltip": {
+    "message": "Ordner durchsuchen",
+    "description": "Schaltfläche, die die obersten Ordner des Speichers zeigt"
   }
 }

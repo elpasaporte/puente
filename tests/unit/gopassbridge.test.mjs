@@ -44,6 +44,8 @@ describe('gopassbridge', () => {
         searchHostMock = vi.fn().mockResolvedValue();
         vi.stubGlobal('searchHost', searchHostMock);
 
+        vi.stubGlobal('showFolders', vi.fn().mockResolvedValue());
+
         logAndDisplayErrorMock = vi.fn();
         vi.stubGlobal('logAndDisplayError', logAndDisplayErrorMock);
 
@@ -93,6 +95,11 @@ describe('gopassbridge', () => {
             const previousTab = gopassbridge.getCurrentTab();
             gopassbridge.switchTab({ id: 'holla', url: 'chrome://somethingelse' });
             expect(gopassbridge.getCurrentTab()).toEqual(previousTab);
+        });
+
+        test('shows the folders on a page that is not a website', async () => {
+            await gopassbridge.switchTab({ id: 'holla', url: 'chrome://newtab/' });
+            expect(showFolders).toHaveBeenCalled();
         });
 
         test('does nothing if tab has no id', () => {

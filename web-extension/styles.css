@@ -43,15 +43,54 @@ body {
 
 /* Search */
 
+.search form {
+    position: relative;
+}
+
 .search input {
     width: 100%;
-    padding: 10px 14px 10px 36px;
+    padding: 10px 44px 10px 36px;
     border-radius: 999px;
     background: var(--glass-strong) url('icons/si-glyph-magnifier.svg') no-repeat left 13px center;
     background-size: 14px 14px;
     border: 1px solid var(--glass-edge);
     backdrop-filter: var(--blur);
     -webkit-backdrop-filter: var(--blur);
+}
+
+/* The button at the end of the search field that lists the folders. */
+#browse_folders {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--icon);
+    cursor: pointer;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    transform: translateY(-50%);
+    transition: background-color var(--transition);
+}
+
+#browse_folders:hover,
+#browse_folders:focus-visible {
+    outline: none;
+    background: var(--accent-soft);
+}
+
+#browse_folders svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* Results */
@@ -130,6 +169,16 @@ body {
     stroke-linecap: round;
     stroke-linejoin: round;
     color: var(--icon);
+}
+
+.login.folder {
+    display: flex;
+    justify-content: space-between;
+}
+
+.folder-count {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .folder-icon-red {

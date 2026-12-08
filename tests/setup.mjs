@@ -82,6 +82,14 @@ beforeEach(() => {
         notifications: {
             create: vi.fn(),
         },
+        commands: {
+            onCommand: {
+                addListener: vi.fn(),
+            },
+        },
+        action: {
+            openPopup: vi.fn().mockResolvedValue(),
+        },
         scripting: {
             registerContentScripts: vi.fn().mockResolvedValue(),
             unregisterContentScripts: vi.fn().mockResolvedValue(),

@@ -1,7 +1,7 @@
 'use strict';
 
 let spinnerTimeout;
-const SETUP_URL = 'https://github.com/gopasspw/gopass/blob/master/docs/setup.md#filling-in-passwords-from-browser';
+const SETUP_URL = 'https://github.com/elpasaporte/puente#install-puente';
 const SETUP_ERRORS = [
     'Access to the specified native messaging host is forbidden', // Chrome: extension ID not in allowed_origins
     'Attempt to postMessage on disconnected port',

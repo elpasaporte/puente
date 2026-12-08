@@ -61,6 +61,13 @@
         "default": "Ctrl+Shift+U",
         "mac": "Command+Shift+U"
       }
+    },
+    "fill-login": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+L",
+        "mac": "Command+Shift+L"
+      },
+      "description": "__MSG_commandFillLogin__"
     }
   },
 

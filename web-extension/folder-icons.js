@@ -49,23 +49,31 @@ function _glyphsOf(folders, glyphs) {
     return icons;
 }
 
+// Lucide's "folder", for a folder without an icon of its own.
+const PLAIN_FOLDER_GLYPH =
+    'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z';
+
 // The icon of the entry's top-level folder as an SVG element, or null.
 function folderIconFor(entry) {
     const folder = entry.split('/')[0];
     const icon = Object.hasOwn(folderIcons, folder) ? folderIcons[folder] : undefined;
-    if (!icon) {
-        return null;
-    }
+    return icon ? _iconElement(icon.glyph, icon.color) : null;
+}
 
+function plainFolderIcon() {
+    return _iconElement(PLAIN_FOLDER_GLYPH);
+}
+
+function _iconElement(glyph, color) {
     const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.classList.add('folder-icon');
-    if (icon.color) {
-        svg.classList.add(`folder-icon-${icon.color}`);
+    if (color) {
+        svg.classList.add(`folder-icon-${color}`);
     }
     const path = document.createElementNS(SVG_NAMESPACE, 'path');
-    path.setAttribute('d', icon.glyph);
+    path.setAttribute('d', glyph);
     svg.appendChild(path);
     return svg;
 }
@@ -74,5 +82,6 @@ try {
     module.exports = {
         loadFolderIcons,
         folderIconFor,
+        plainFolderIcon,
     };
 } catch (_) {}

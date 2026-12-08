@@ -2,6 +2,27 @@
 
 let currentAuthRequest = null;
 
+// The labels pasaporte-android gives the login-method field of an entry
+// without a password (core/store/.../LoginMethods.kt).
+const LOGIN_METHOD_LABELS = {
+    google: 'Google',
+    apple: 'Apple',
+    github: 'GitHub',
+    microsoft: 'Microsoft',
+    sso: 'SSO',
+    'magic-link': 'Magic link',
+};
+
+function loginMethodLabel(method) {
+    const key = method.trim().toLowerCase();
+    return Object.hasOwn(LOGIN_METHOD_LABELS, key) ? LOGIN_METHOD_LABELS[key] : method.trim();
+}
+
+// Fills the login fields of the tab. When the page also asks for a one-time
+// code, or the entry has no password, the entry's other fields are read too:
+// the code goes into the page, and an entry with a login-method (as
+// pasaporte-android writes one) answers how to sign in instead of
+// submitting the form.
 function _processLoginTabMessage(entry, tab) {
     return sendNativeAppMessage({ type: 'getLogin', entry: entry }).then((response) => {
         if (response.error) {
@@ -9,21 +30,75 @@ function _processLoginTabMessage(entry, tab) {
         }
 
         if (response.username === urlDomain(tab.url)) {
-            throw new Error(i18n.getMessage('couldNotDetermineUsernameMessage'));
+            throw new Error(browser.i18n.getMessage('couldNotDetermineUsernameMessage'));
         }
 
-        return browser.tabs
-            .sendMessage(tab.id, {
+        return Promise.all([
+            getSettings(),
+            browser.tabs.sendMessage(tab.id, {
                 type: 'FILL_LOGIN_FIELDS',
                 login: response.username,
                 password: response.password,
-            })
-            .then(() => {
-                return executeOnSetting('submitafterfill', () => {
-                    return browser.tabs.sendMessage(tab.id, { type: 'TRY_LOGIN' });
+            }),
+        ]).then(([settings, filled]) => {
+            const fillsOtp = Boolean(settings.fillotp && filled?.otpField);
+            if (!fillsOtp && response.password) {
+                return _submitAfterFill(settings, tab);
+            }
+            return sendNativeAppMessage({ type: 'getData', entry }).then((data) => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                const otp =
+                    fillsOtp && data.current_totp
+                        ? browser.tabs.sendMessage(tab.id, { type: 'FILL_OTP_FIELD', code: data.current_totp })
+                        : Promise.resolve();
+                return otp.then(() => {
+                    const method = response.password ? '' : data['login-method'];
+                    if (method) {
+                        return { loginMethod: loginMethodLabel(method) };
+                    }
+                    return _submitAfterFill(settings, tab);
                 });
             });
+        });
     });
+}
+
+function _submitAfterFill(settings, tab) {
+    if (!settings.submitafterfill) {
+        return undefined;
+    }
+    return browser.tabs.sendMessage(tab.id, { type: 'TRY_LOGIN' }).then(() => undefined);
+}
+
+// The "fill-login" shortcut fills the site's only entry without the popup.
+// With no entry or several, it opens the popup, where the user chooses.
+function _onCommand(command) {
+    if (command !== 'fill-login') {
+        return Promise.resolve();
+    }
+    return browser.tabs
+        .query({ active: true, currentWindow: true })
+        .then(([tab]) => {
+            if (!/^https?:/.test(tab?.url ?? '')) {
+                return undefined;
+            }
+            return sendNativeAppMessage({ type: 'queryHost', host: urlDomain(tab.url) }).then((entries) => {
+                if (entries.error) {
+                    throw new Error(entries.error);
+                }
+                if (entries.length !== 1) {
+                    return (browser.action || browser.browserAction).openPopup();
+                }
+                return _processLoginTabMessage(entries[0], tab).then((result) => {
+                    if (result?.loginMethod) {
+                        showNotificationOnSetting(browser.i18n.getMessage('signInWithMessage', [result.loginMethod]));
+                    }
+                });
+            });
+        })
+        .catch((error) => showNotificationOnSetting(error.message));
 }
 
 function _waitForTabLoaded(tab) {
@@ -54,7 +129,7 @@ function _openEntry(entry) {
     return sendNativeAppMessage({ type: 'getData', entry })
         .then((message) => {
             if (!message.url) {
-                throw new Error(i18n.getMessage('noURLInEntry'));
+                throw new Error(browser.i18n.getMessage('noURLInEntry'));
             }
             return openURL(message.url);
         })
@@ -146,7 +221,7 @@ function _onAuthRequired(details, chromeOnlyAsyncCallback) {
             'handleauthrequests',
             () => {
                 if (currentAuthRequest) {
-                    showNotificationOnSetting(i18n.getMessage('cannotHandleMultipleAuthRequests'));
+                    showNotificationOnSetting(browser.i18n.getMessage('cannotHandleMultipleAuthRequests'));
                     console.warn('Another authentication request is already in progress.');
                     resolve({});
                 } else {
@@ -223,6 +298,7 @@ function _resolveCurrentAuthRequest(result, senderUrl) {
 
 function initBackground() {
     browser.runtime.onMessage.addListener(processMessageAndCatch);
+    browser.commands.onCommand.addListener(_onCommand);
 
     browser.webRequest.onAuthRequired.addListener(
         _onAuthRequired,
@@ -239,5 +315,6 @@ try {
     module.exports = {
         initBackground,
         processMessageAndCatch,
+        _onCommand,
     };
 } catch (_) {}

@@ -7,6 +7,7 @@ function initSearch() {
 
     input.addEventListener('input', _onSearchInputEvent);
     input.addEventListener('keypress', _onSearchKeypressEvent);
+    document.getElementById('browse_folders').addEventListener('click', showFolders);
 
     setTimeout(() => {
         input.focus();
@@ -268,7 +269,55 @@ function _onLoginCredentialsDidLogin(response) {
         setStatusText(response.error);
         return;
     }
+    if (response?.loginMethod) {
+        setStatusText(i18n.getMessage('signInWithMessage', [response.loginMethod]));
+        return;
+    }
     window.close();
+}
+
+// The store's top-level folders, as pasaporte-android lists them, each with
+// its icon and the number of entries in it. A folder opens as a search.
+function showFolders() {
+    document.getElementById('search_input').value = '';
+    armSpinnerTimeout();
+    return Promise.all([sendNativeAppMessage({ type: 'query', query: '' }), loadFolderIcons()]).then(
+        ([entries]) => _displayFolders(entries),
+        logAndDisplayError
+    );
+}
+
+function _displayFolders(entries) {
+    if (entries.error) {
+        setStatusText(entries.error);
+        return;
+    }
+    clearTimeout(spinnerTimeout);
+    const counts = new Map();
+    entries.forEach((entry) => {
+        const slash = entry.replace(/\\/g, '/').indexOf('/');
+        if (slash > 0) {
+            const folder = entry.slice(0, slash);
+            counts.set(folder, (counts.get(folder) || 0) + 1);
+        }
+    });
+
+    const results = document.getElementById('results');
+    results.innerHTML = '';
+    [...counts.keys()]
+        .sort((a, b) => a.localeCompare(b))
+        .forEach((folder) => {
+            const button = createButtonWithCallback(
+                { className: 'login folder has-folder-icon', textContent: folder },
+                () => search(`^${folder}/`)
+            );
+            button.prepend(folderIconFor(`${folder}/`) || plainFolderIcon());
+            const count = document.createElement('span');
+            count.className = 'folder-count';
+            count.textContent = counts.get(folder);
+            button.append(count);
+            results.appendChild(button);
+        });
 }
 
 initSearch();
@@ -276,6 +325,7 @@ initSearch();
 try {
     module.exports = {
         initSearch,
+        showFolders,
         _onSearchInputEvent,
         _onSearchKeypressEvent,
         search,

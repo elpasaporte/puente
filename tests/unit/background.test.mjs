@@ -5,6 +5,7 @@ let sendNativeAppMessageMock;
 let urlDomainMock;
 
 let executeOnSettingMock;
+let getSettingsMock;
 let isChromeMock;
 
 let openURLMock;
@@ -27,6 +28,9 @@ describe('background', () => {
 
         executeOnSettingMock = vi.fn();
         vi.stubGlobal('executeOnSetting', executeOnSettingMock);
+
+        getSettingsMock = vi.fn().mockResolvedValue({ submitafterfill: false, fillotp: true });
+        vi.stubGlobal('getSettings', getSettingsMock);
 
         isChromeMock = vi.fn();
         vi.stubGlobal('isChrome', isChromeMock);
@@ -62,6 +66,7 @@ describe('background', () => {
             expect(initPasskeysMock).toHaveBeenCalledTimes(1);
 
             expect(browser.runtime.onMessage.addListener).toHaveBeenCalledTimes(1);
+            expect(browser.commands.onCommand.addListener).toHaveBeenCalledWith(background._onCommand);
             expect(browser.webRequest.onAuthRequired.addListener).toHaveBeenNthCalledWith(
                 1,
                 expect.any(Function),
@@ -243,13 +248,147 @@ describe('background', () => {
             });
 
             test('sends browser tab submit after fill message if setting is on', async () => {
+                getSettingsMock.mockResolvedValue({ submitafterfill: true });
+                await expect(loginTabMessage()).resolves.toBeUndefined();
+                expect(browser.tabs.sendMessage.mock.calls).toEqual([
+                    [42, { login: undefined, password: 'waldfee', type: 'FILL_LOGIN_FIELDS' }],
+                    [42, { type: 'TRY_LOGIN' }],
+                ]);
+                expect(sendNativeAppMessageMock).toHaveBeenCalledTimes(1);
+            });
+
+            test('fills the one-time code when the page asks for one', async () => {
+                getSettingsMock.mockResolvedValue({ submitafterfill: true, fillotp: true });
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce({ username: 'holla', password: 'waldfee' })
+                    .mockResolvedValueOnce({ current_totp: '123456' });
+                browser.tabs.sendMessage.mockResolvedValueOnce({ otpField: true });
                 await loginTabMessage();
-                expect(browser.tabs.sendMessage.mock.calls.length).toEqual(1);
-                expect(executeOnSettingMock.mock.calls.length).toEqual(1);
-                expect(executeOnSettingMock.mock.calls[0][0]).toEqual('submitafterfill');
-                await executeOnSettingMock.mock.calls[0][1]();
-                expect(browser.tabs.sendMessage.mock.calls.length).toEqual(2);
-                expect(browser.tabs.sendMessage.mock.calls[1]).toEqual([42, { type: 'TRY_LOGIN' }]);
+                expect(sendNativeAppMessageMock).toHaveBeenLastCalledWith({ type: 'getData', entry: 'some/entry' });
+                expect(browser.tabs.sendMessage.mock.calls.slice(1)).toEqual([
+                    [42, { type: 'FILL_OTP_FIELD', code: '123456' }],
+                    [42, { type: 'TRY_LOGIN' }],
+                ]);
+            });
+
+            test('fills no code when the entry has none', async () => {
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce({ username: 'holla', password: 'waldfee' })
+                    .mockResolvedValueOnce({ url: 'https://url.test' });
+                browser.tabs.sendMessage.mockResolvedValueOnce({ otpField: true });
+                await loginTabMessage();
+                expect(browser.tabs.sendMessage).toHaveBeenCalledTimes(1);
+            });
+
+            test('reads no other field when the option is off', async () => {
+                getSettingsMock.mockResolvedValue({ submitafterfill: false, fillotp: false });
+                browser.tabs.sendMessage.mockResolvedValueOnce({ otpField: true });
+                await loginTabMessage();
+                expect(sendNativeAppMessageMock).toHaveBeenCalledTimes(1);
+            });
+
+            test('raises when the other fields cannot be read', async () => {
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce({ username: 'holla', password: 'waldfee' })
+                    .mockResolvedValueOnce({ error: 'no key' });
+                browser.tabs.sendMessage.mockResolvedValueOnce({ otpField: true });
+                await expect(loginTabMessage()).rejects.toThrow('no key');
+            });
+
+            test('answers how to sign in to an entry without a password, without submitting', async () => {
+                getSettingsMock.mockResolvedValue({ submitafterfill: true, fillotp: true });
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce({ username: 'me@mail.test', password: '' })
+                    .mockResolvedValueOnce({ 'login-method': ' Google ' });
+                await expect(loginTabMessage()).resolves.toEqual({ loginMethod: 'Google' });
+                expect(browser.tabs.sendMessage).toHaveBeenCalledTimes(1);
+            });
+
+            test('keeps a login method it does not know as it is written', async () => {
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce({ username: 'me@mail.test', password: '' })
+                    .mockResolvedValueOnce({ 'login-method': 'Okta' });
+                await expect(loginTabMessage()).resolves.toEqual({ loginMethod: 'Okta' });
+            });
+
+            test('submits an entry without a password and without a login method', async () => {
+                getSettingsMock.mockResolvedValue({ submitafterfill: true });
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce({ username: 'me@mail.test', password: '' })
+                    .mockResolvedValueOnce({});
+                await expect(loginTabMessage()).resolves.toBeUndefined();
+                expect(browser.tabs.sendMessage).toHaveBeenLastCalledWith(42, { type: 'TRY_LOGIN' });
+            });
+        });
+
+        describe('the fill-login command', () => {
+            beforeEach(() => {
+                browser.tabs.query.mockResolvedValue([{ id: 42, url: 'https://url.test/login' }]);
+            });
+
+            test('ignores other commands', async () => {
+                await background._onCommand('other');
+                expect(browser.tabs.query).not.toHaveBeenCalled();
+            });
+
+            test('does nothing on a page that is not a website', async () => {
+                browser.tabs.query.mockResolvedValue([{ id: 42, url: 'chrome://newtab/' }]);
+                await background._onCommand('fill-login');
+                expect(sendNativeAppMessageMock).not.toHaveBeenCalled();
+            });
+
+            test('does nothing without an active tab', async () => {
+                browser.tabs.query.mockResolvedValue([]);
+                await background._onCommand('fill-login');
+                expect(sendNativeAppMessageMock).not.toHaveBeenCalled();
+            });
+
+            test('fills the only entry of the site', async () => {
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce(['some/entry'])
+                    .mockResolvedValueOnce({ username: 'holla', password: 'waldfee' });
+                await background._onCommand('fill-login');
+                expect(sendNativeAppMessageMock.mock.calls).toEqual([
+                    [{ type: 'queryHost', host: 'url.test' }],
+                    [{ type: 'getLogin', entry: 'some/entry' }],
+                ]);
+                expect(browser.tabs.sendMessage).toHaveBeenCalledWith(42, {
+                    type: 'FILL_LOGIN_FIELDS',
+                    login: 'holla',
+                    password: 'waldfee',
+                });
+                expect(showNotificationOnSettingMock).not.toHaveBeenCalled();
+            });
+
+            test('says how to sign in to an entry without a password', async () => {
+                sendNativeAppMessageMock
+                    .mockResolvedValueOnce(['some/entry'])
+                    .mockResolvedValueOnce({ username: 'holla', password: '' })
+                    .mockResolvedValueOnce({ 'login-method': 'github' });
+                await background._onCommand('fill-login');
+                expect(browser.i18n.getMessage).toHaveBeenCalledWith('signInWithMessage', ['GitHub']);
+                expect(showNotificationOnSettingMock).toHaveBeenCalledWith('__translated_signInWithMessage__');
+            });
+
+            test.each([[[]], [['a/one', 'b/two']]])('opens the popup for %j', async (entries) => {
+                sendNativeAppMessageMock.mockResolvedValueOnce(entries);
+                await background._onCommand('fill-login');
+                expect(browser.action.openPopup).toHaveBeenCalled();
+            });
+
+            test('opens the popup through browserAction in Firefox', async () => {
+                const openPopup = vi.fn().mockResolvedValue();
+                browser.action = undefined;
+                browser.browserAction = { openPopup };
+                sendNativeAppMessageMock.mockResolvedValueOnce([]);
+                await background._onCommand('fill-login');
+                expect(openPopup).toHaveBeenCalled();
+            });
+
+            test('shows an error of the host as a notification', async () => {
+                sendNativeAppMessageMock.mockResolvedValueOnce({ error: 'host failed' });
+                await background._onCommand('fill-login');
+                expect(showNotificationOnSettingMock).toHaveBeenCalledWith('host failed');
             });
         });
     });

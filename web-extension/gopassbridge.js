@@ -36,9 +36,8 @@ function switchTab(tab) {
             return _handleUrlSearch(currentTabUrl).catch(logAndDisplayError);
         }
 
-        // clear spinner
-        document.getElementById('results').innerHTML = '';
-        return Promise.resolve();
+        // A page that is not a website has no logins to suggest: show the folders.
+        return showFolders();
     }, logAndDisplayError);
 }
 

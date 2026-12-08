@@ -25,6 +25,12 @@ describe('folder icons', () => {
         expect(svg.firstChild.getAttribute('d')).toBe('M1 2h3');
     });
 
+    test('draws a plain folder without a colour', () => {
+        const svg = icons.plainFolderIcon();
+        expect([...svg.classList]).toEqual(['folder-icon']);
+        expect(svg.firstChild.getAttribute('d')).toMatch(/^M20 20a2/);
+    });
+
     test('asks the host only once', async () => {
         sendNativeAppMessage.mockResolvedValue({ folders: {} });
         await icons.loadFolderIcons();

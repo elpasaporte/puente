@@ -480,4 +480,42 @@ describe('content', () => {
             }
         });
     });
+
+    describe('one-time codes', () => {
+        function page(inputs) {
+            document.body.innerHTML = `<form>${inputs}<input type="submit"></form>`;
+        }
+
+        test.each([
+            ['the field the page marks', '<input type="text" autocomplete="one-time-code" class="otp">'],
+            ['a field named for a code', '<input type="tel" name="totp_code" class="otp">'],
+            ['a number field with an id for a code', '<input type="number" id="mfa-input" class="otp">'],
+        ])('fills %s', async (_, inputs) => {
+            page(`<input type="text" id="search">${inputs}`);
+            await expect(
+                content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'u', password: 'p' })
+            ).resolves.toEqual({
+                otpField: true,
+            });
+            await content.processMessage({ type: 'FILL_OTP_FIELD', code: '123456' });
+            expectClassHasValue('otp', '123456');
+        });
+
+        test('reports no field on an ordinary login form', async () => {
+            page(
+                '<input type="text" id="username"><input type="password" name="otp_password"><input type="checkbox" name="remember_2fa">'
+            );
+            await expect(
+                content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'u', password: 'p' })
+            ).resolves.toEqual({
+                otpField: false,
+            });
+        });
+
+        test('fills nothing when the page has no field for a code', async () => {
+            page('<input type="text" id="username" class="test-login">');
+            await content.processMessage({ type: 'FILL_OTP_FIELD', code: '123456' });
+            expectClassHasValue('test-login', '');
+        });
+    });
 });

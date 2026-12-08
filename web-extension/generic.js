@@ -4,6 +4,7 @@ const DEFAULT_SETTINGS = {
     markfields: true,
     sendnotifications: true,
     submitafterfill: true,
+    fillotp: true,
     handleauthrequests: true,
     defaultfolder: 'Account',
     omitkeys: 'otpauth,totp',

@@ -35,6 +35,10 @@ describe('search method', () => {
             'folderIconFor',
             vi.fn(() => null)
         );
+        vi.stubGlobal(
+            'plainFolderIcon',
+            vi.fn(() => document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
+        );
 
         window.close = vi.fn();
 
@@ -580,6 +584,61 @@ describe('search method', () => {
                 default:
                     throw new Error('Unknown trigger type');
             }
+        });
+    });
+
+    describe('folders', () => {
+        test('the button lists the folders', async () => {
+            search.initSearch();
+            document.getElementById('browse_folders').click();
+            await vi.waitFor(() => expect(sendNativeAppMessage).toHaveBeenCalledWith({ type: 'query', query: '' }));
+            vi.runAllTimers();
+        });
+
+        test('lists each top-level folder once, sorted, with its count and icon', async () => {
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            folderIconFor.mockImplementation((entry) => (entry === 'aws/' ? icon : null));
+            sendNativeAppMessage.mockResolvedValueOnce(['wifi/home', 'aws/a', 'aws\\b', 'loose', 'aws/c/d']);
+            document.getElementById('search_input').value = 'old';
+            await search.showFolders();
+
+            expect(document.getElementById('search_input').value).toBe('');
+            expect(loadFolderIcons).toHaveBeenCalled();
+            const buttons = createButtonWithCallback.mock.results.map((result) => result.value);
+            expect(createButtonWithCallback.mock.calls.map(([attributes]) => attributes)).toEqual([
+                { className: 'login folder has-folder-icon', textContent: 'aws' },
+                { className: 'login folder has-folder-icon', textContent: 'wifi' },
+            ]);
+            expect(buttons[0].firstChild).toBe(icon);
+            expect(buttons[0].lastChild.textContent).toBe('3');
+            expect(plainFolderIcon).toHaveBeenCalledTimes(1);
+            expect(buttons[1].lastChild.textContent).toBe('1');
+            expect(document.getElementById('results').children.length).toBe(2);
+
+            sendNativeAppMessage.mockResolvedValueOnce(['aws/a']);
+            await createButtonWithCallback.mock.calls[0][1]();
+            expect(document.getElementById('search_input').value).toBe('^aws/');
+        });
+
+        test('shows an error of the host', async () => {
+            sendNativeAppMessage.mockResolvedValueOnce({ error: 'no store' });
+            await search.showFolders();
+            expect(setStatusText).toHaveBeenCalledWith('no store');
+        });
+
+        test('shows a failure to reach the host', async () => {
+            sendNativeAppMessage.mockRejectedValueOnce(new Error('Native host has exited'));
+            await search.showFolders();
+            expect(logAndDisplayError).toHaveBeenCalled();
+        });
+    });
+
+    describe('after a login', () => {
+        test('says how to sign in to an entry without a password', async () => {
+            browser.runtime.sendMessage.mockResolvedValueOnce({ loginMethod: 'Google' });
+            search._onEntryAction({ target: { innerText: 'websites/x.test/me' } }, null);
+            await vi.waitFor(() => expect(setStatusText).toHaveBeenCalledWith('__translated_signInWithMessage__'));
+            expect(window.close).not.toHaveBeenCalled();
         });
     });
 });

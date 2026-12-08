@@ -1,6 +1,6 @@
 {
   "extensionDescription": {
-    "message": "Fill logins and passkeys from your gopass password store, through gopass-jsonapi on your computer.",
+    "message": "Fill logins, one-time codes and passkeys from your gopass password store, through a small native host on your computer.",
     "description": "Description of the extension."
   },
   "browserActionTitle": {
@@ -177,7 +177,7 @@
     "description": "Error when another basic authentication popup is already open"
   },
   "correctlySetup": {
-    "message": "Your browser's integration with gopass is probably not set up. Please run `gopass-jsonapi configure`.",
+    "message": "Your browser cannot reach gopass yet. Install the host with `brew install elpasaporte/tap/puente-host`, then run `puente-setup install`.",
     "description": "Error when gopassbridge is not correctly setup"
   },
   "extensionLocale": {
@@ -201,7 +201,29 @@
     "description": "Button in the passkey picker window that hands the request to the browser"
   },
   "optionsPasskeysLabel": {
-    "message": "Use passkeys from gopass to sign in and register on websites (needs gopass-jsonapi 1.17.6 or newer and a graphical pinentry; reload open pages after changing)",
+    "message": "Use passkeys from gopass to sign in and register on websites (needs pilar, or gopass-jsonapi 1.17.6 or newer, and a graphical pinentry; reload open pages after changing)",
     "description": "Label of passkeys checkbox in options"
+  },
+  "signInWithMessage": {
+    "message": "Sign in with $PROVIDER$. This entry has no password, so only the username was filled.",
+    "description": "An entry without a password, with a login-method field",
+    "placeholders": {
+      "provider": {
+        "content": "$1",
+        "example": "Google"
+      }
+    }
+  },
+  "optionsFillOtpLabel": {
+    "message": "Fill the one-time code (TOTP) of an entry when the page asks for one",
+    "description": "Option to fill one-time codes"
+  },
+  "commandFillLogin": {
+    "message": "Fill the login for this site (opens the popup when several entries match)",
+    "description": "Keyboard shortcut that fills the login of the current site"
+  },
+  "browseFoldersTooltip": {
+    "message": "Browse folders",
+    "description": "Button that lists the top-level folders of the store"
   }
 }

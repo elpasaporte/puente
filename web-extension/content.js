@@ -218,6 +218,27 @@ function updateInputFields(login, password) {
     }
 }
 
+// A field for a one-time code: one the page marks as such, or a text,
+// number or telephone field whose id or name names a code.
+const otpInputTypes = ['text', 'tel', 'number'],
+    otpInputHints = ['otp', 'totp', '2fa', 'mfa', 'one-time', 'onetime'];
+
+function selectOtpInput() {
+    const candidates = selectVisibleElements('input[autocomplete~="one-time-code"],input[id],input[name]');
+    return (
+        candidates.find((element) => {
+            if (!otpInputTypes.includes(element.type)) {
+                return false;
+            }
+            if ((element.getAttribute('autocomplete') || '').split(/\s+/).includes('one-time-code')) {
+                return true;
+            }
+            const names = `${element.id} ${element.name}`.toLowerCase();
+            return otpInputHints.some((hint) => names.includes(hint));
+        }) || null
+    );
+}
+
 function tryLogIn() {
     const passwortInputs = selectVisibleElements('input[type=password]');
     if (passwortInputs.length > 1) {
@@ -241,7 +262,14 @@ function processMessage(message) {
             break;
         case 'FILL_LOGIN_FIELDS':
             updateInputFields(message.login, message.password);
+            return Promise.resolve({ otpField: selectOtpInput() !== null });
+        case 'FILL_OTP_FIELD': {
+            const otpInput = selectOtpInput();
+            if (otpInput) {
+                updateElement(otpInput, message.code);
+            }
             break;
+        }
         case 'TRY_LOGIN':
             tryLogIn();
             break;
