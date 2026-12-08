@@ -1,3 +1,7 @@
+## 2.3.0 / 2026-12-08
+
+* Each search result shows the icon of its top-level folder, in the folder's colour, as the Android app does. The icons come from the store's `.icons.json` through [pilar](https://github.com/elpasaporte/pilar), the host that `puente-host` 0.3.0 installs; with gopass-jsonapi the popup looks as before
+
 ## 2.2.3 / 2026-12-07
 
 * The El Pasaporte logo on a night-blue tile, as the Android app shows it, in the toolbar, the store, the popup and the settings page

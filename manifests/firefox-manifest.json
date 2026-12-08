@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "short_name": "puente",
   "name": "Puente",
-  "version": "2.2.3",
+  "version": "2.3.0",
   "description": "__MSG_extensionDescription__",
   "author": "Martin Hoefling",
   "homepage_url": "https://github.com/elpasaporte/puente",
