@@ -2,117 +2,77 @@
 
 ![El Pasaporte logo: a passport with a key on its cover, on a night-blue tile](https://raw.githubusercontent.com/elpasaporte/.github/main/brand/app-icon.svg)
 
-*Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte): a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) with gopass passkeys, folder icons and a glass design. It talks to gopass through [pilar](https://github.com/elpasaporte/pilar), El Pasaporte's copy of `gopass-jsonapi`, and works with `gopass-jsonapi` itself as gopassbridge does. The [Homebrew tap](https://github.com/elpasaporte/homebrew-tap) installs pilar as the native-messaging host with `brew install elpasaporte/tap/puente-host`.
+[![Release](https://img.shields.io/github/v/release/elpasaporte/puente?colorB=45bf1e)](https://github.com/elpasaporte/puente/releases/latest)
+[![Node.js CI](https://github.com/elpasaporte/puente/actions/workflows/nodejs.yml/badge.svg?branch=main)](https://github.com/elpasaporte/puente/actions/workflows/nodejs.yml)
+[![E2E Tests](https://github.com/elpasaporte/puente/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/elpasaporte/puente/actions/workflows/e2e.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Each search result shows the icon of its top-level folder in the folder's colour, as the Android app [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) does. The icons come from `.icons.json` at the top of the store, which the Android app writes; only pilar can read that file, so with `gopass-jsonapi` the results keep the key. The folder button at the end of the search field lists the top-level folders with their icons and the number of entries in each, and the popup shows that list on a page that is not a website.
+*Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte) for Firefox and Chrome: it fills logins, one-time codes and passkeys from your [gopass](https://www.gopass.pw) password store. It talks to gopass through [pilar](https://github.com/elpasaporte/pilar), El Pasaporte's native-messaging host, and also works with `gopass-jsonapi`. puente is a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge); see [Credits](#credits).
 
-`Ctrl+Shift+L` (`Cmd+Shift+L` on a Mac) fills the login for the site without the popup when the site has one entry; with none or several it opens the popup. Change the key in the browser's shortcut settings (`chrome://extensions/shortcuts`, or "Manage Extension Shortcuts" in Firefox's add-ons page). When a page asks for a one-time code (a field marked `autocomplete="one-time-code"`, or one named for a code), puente fills the entry's current TOTP code after the login; the option "Fill the one-time code" turns this off. An entry without a password and with a `login-method` field (`google`, `apple`, `github`, `microsoft`, `sso` or `magic-link`, as the Android app writes it) fills only the username and says "Sign in with Google" instead of submitting the form.
+## What puente does
+
+- **Logins.** The popup lists the entries for the current site; a click fills the username and the password, and can submit the form. Search the whole store from the same field.
+- **A shortcut that fills at once.** `Ctrl+Shift+L` (`Cmd+Shift+L` on a Mac) fills the login when the site has one entry, and opens the popup when it has none or several.
+- **One-time codes.** When a page asks for a code (a field marked `autocomplete="one-time-code"`, or one named for a code), puente fills the entry's current TOTP code, after the login or on the page that follows.
+- **Passkeys.** puente signs in and registers on websites with passkeys stored in gopass; see [Passkeys](#passkeys).
+- **Folder icons.** Each result shows the icon of its top-level folder in the folder's colour, from the store's `.icons.json`, as the Android app [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) shows them. The folder button at the end of the search field lists the folders with the number of entries in each. The icons need pilar; with `gopass-jsonapi` the results keep the key.
+- **Entries without a password.** An entry with a `login-method` field (`google`, `apple`, `github`, `microsoft`, `sso` or `magic-link`, as the Android app writes it) fills only the username and says "Sign in with Google" instead of submitting the form.
+- **HTTP authentication.** puente can answer a site's basic-authentication dialog from the store.
+- **A glass design** in light and dark mode, the same as the El Pasaporte apps.
 
 ## Install puente
 
-1. Install the native-messaging host and register it with your browsers: `brew install elpasaporte/tap/puente-host`, then `puente-setup install`.
-2. Firefox: open the newest [release](https://github.com/elpasaporte/puente/releases/latest) in Firefox and click `puente-X.Y.Z.xpi`. Mozilla signs it, but it is not listed on addons.mozilla.org; Firefox updates it from the `updates.json` of the newest release.
-3. Chrome: run `make develop` in a clone, open `chrome://extensions`, turn on developer mode, and load the `chrome` folder with "Load unpacked". The `-chrome.zip` of a release holds the same folder.
+puente is not on addons.mozilla.org or in the Chrome Web Store yet, so a search in the browser's add-on store does not find it. Install it from this repository's releases.
 
-puente's Firefox ID is `puente@elpasaporte.github.io`, so it does not replace gopassbridge from addons.mozilla.org; remove that one first. A tag `vX.Y.Z` releases a new version: see [RELEASE.md](RELEASE.md).
+1. Install the native-messaging host and register it with your browsers:
 
-The rest of this file is gopassbridge's own README, kept as upstream wrote it.
+   ```bash
+   brew install elpasaporte/tap/puente-host
+   puente-setup install
+   ```
 
-![Build Status](https://github.com/gopasspw/gopassbridge/actions/workflows/nodejs.yml/badge.svg?branch=master)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/gopasspw/gopass/blob/master/LICENSE)
-[![codecov](https://codecov.io/gh/gopasspw/gopassbridge/branch/master/graph/badge.svg)](https://codecov.io/gh/gopasspw/gopassbridge)
+2. **Firefox:** open the [newest release](https://github.com/elpasaporte/puente/releases/latest) in Firefox and click `puente-X.Y.Z.xpi`. Mozilla signs every release, and Firefox updates puente by itself from the release's `updates.json`.
+3. **Chrome:** download `puente-X.Y.Z-chrome.zip` from the [newest release](https://github.com/elpasaporte/puente/releases/latest) and unpack it, or run `make develop` in a clone. Open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and choose the folder (`chrome` in a clone). Chrome does not update an unpacked extension: load the next release the same way.
 
-### Firefox:
-[![Mozilla Add-on](https://img.shields.io/amo/v/gopass-bridge.svg?colorB=45bf1e)](https://addons.mozilla.org/firefox/addon/gopass-bridge/)
-[![Mozilla Add-on](https://img.shields.io/amo/users/gopass-bridge?color=45bf1e)](https://addons.mozilla.org/firefox/addon/gopass-bridge/)
+puente's Firefox ID is `puente@elpasaporte.github.io`, so it does not replace gopassbridge; remove gopassbridge first, in every browser profile. The host allows both, so gopassbridge keeps working with pilar if you keep it.
 
-### Chrome / Edge ([via Chrome Webstore](https://support.microsoft.com/en-us/microsoft-edge/add-turn-off-or-remove-extensions-in-microsoft-edge-9c0ec68c-2fbc-2f2c-9ff0-bdc76f46b026)):
-[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/kkhfnlkhiapbiehimabddjbimfaijdhk.svg?colorB=45bf1e)](https://chrome.google.com/webstore/detail/gopass-bridge/kkhfnlkhiapbiehimabddjbimfaijdhk)
-[![Chrome Web Store](https://img.shields.io/chrome-web-store/users/kkhfnlkhiapbiehimabddjbimfaijdhk.svg)](https://chrome.google.com/webstore/detail/gopass-bridge/kkhfnlkhiapbiehimabddjbimfaijdhk)
+## Settings
 
-# gopassbridge
+The settings page (the extension's "Options" or "Preferences") has these switches: mark the login fields, show notifications, submit the form after filling, fill the one-time code, answer HTTP authentication, append the login to a new entry's name, and use passkeys from gopass. It also sets the default folder and password length of new entries and the keys that the details view hides.
 
-A web extension for Firefox and Chrome to insert login credentials from [gopass](https://www.gopass.pw)
+Change the keyboard shortcuts in `chrome://extensions/shortcuts` in Chrome, or with "Manage Extension Shortcuts" in the gear menu of Firefox's add-ons page.
 
-## Summary
+## Passkeys
 
-[Gopass](https://github.com/gopasspw/gopass) is the awesome command line password manager.
-This plugin enables input of login credentials from gopass.
-To access gopass, a native app has to be configured in the browser in addition to installing this extension. 
-The native app is a wrapper that calls `gopass-jsonapi` to communicate via stdin/stdout. 
-
-## Quick impression
-
-[![Watch the video](https://raw.github.com/gopasspw/gopassbridge/master/media/GopassBridgeWalkaroundPlaceholder.png)](https://youtu.be/ovOX_xP0d3s)
-
-## Setup
-
-### Install browser extension
-
-Gopass Bridge needs Firefox 128 or Chrome 105 or newer.
-
-#### Firefox Extension
-
-https://addons.mozilla.org/en-US/firefox/addon/gopass-bridge/
-
-#### Chrome / Chromium Extension
-
-https://chrome.google.com/webstore/detail/gopass-bridge/kkhfnlkhiapbiehimabddjbimfaijdhk
-
-#### Build and install browser extension from source
-
-See `Makefile` release target. For Firefox, the development plugin can be installed only temporarily while for Chrome, the extracted extension can be installed permanently.
-
-### Connect to gopass
-
-The connection to gopass is achieved via the native messaging API.
-For this a native messaging manifest must be configured for your browser.
-
-Since **gopass v1.12** `gopass-jsonapi` has moved to its own repo where the binary can be downloaded and unpacked from the
-[archive files on Github Releases](https://github.com/gopasspw/gopass-jsonapi/releases).
-
-It is recommended that you set up the manifests with `gopass-jsonapi` as described in the 
-[gopass documentation, "filling passwords from browser"](https://github.com/gopasspw/gopass/blob/master/docs/setup.md#filling-in-passwords-from-browser).
-In most cases it is enough to run `gopass-jsonapi configure` and follow the tutorial.
-
-More details about Native Messaging can be found in the [Chrome](https://developer.chrome.com/apps/nativeMessaging)
-and [MDN](https://developer.mozilla.org/en-US/Add-ons/WebExtensions/Native_messaging) documentation.
-
-### Passkeys
-
-Gopass Bridge can sign in and register on websites with passkeys stored in gopass. The option "Use passkeys from gopass" in the extension settings turns this on; it is off by default.
+puente can sign in and register on websites with passkeys stored in gopass. The option "Use passkeys from gopass" turns this on; it is off by default.
 
 It needs:
 
-* `gopass-jsonapi` 1.17.6 or newer. An older version can not answer passkey requests, and the browser handles them as before.
-* A graphical `pinentry`. `gopass-jsonapi` asks you to confirm every new passkey and every sign-in with it; neither the website nor the extension can skip this.
+- pilar, or `gopass-jsonapi` 1.17.6 or newer. An older host cannot answer passkey requests, and the browser handles them as before.
+- A graphical `pinentry`. The host asks you to confirm every new passkey and every sign-in with it; neither the website nor the extension can skip this.
 
-When the option is on, the extension answers `navigator.credentials.create()` and `navigator.credentials.get()` on secure top-level pages. If gopass has no passkey for a site, or the site asks for something gopass does not offer (a security key, for example), the browser handles the request as usual. If gopass has several passkeys for a site, a window lets you pick the account. Pages inside frames and passkey suggestions in the autofill of login fields (conditional mediation) always use the browser. Reload open pages after you change the option.
+When the option is on, puente answers `navigator.credentials.create()` and `navigator.credentials.get()` on secure top-level pages. If gopass has no passkey for a site, or the site asks for something gopass does not offer (a security key, for example), the browser handles the request as usual. If gopass has several passkeys for a site, a window lets you pick the account. Pages inside frames and passkey suggestions in the autofill of login fields (conditional mediation) always use the browser. Reload open pages after you change the option.
 
-See the [gopass documentation](https://github.com/gopasspw/gopass/blob/master/docs/commands/passkey.md) for how gopass stores passkeys.
-
-### Change default shortcut
-
-On firefox, you can change the shortcut via "manage extension shortcut" in the extension menu. 
-In Chrome under "keyboard shortcuts" in the hamburger menu in extensions.
+Passkeys use gopass's own format, `passkeys/<site>/<account>`, so a passkey made by gopass, by pasaporte-android or by puente works on each of them. See the [gopass documentation](https://github.com/gopasspw/gopass/blob/master/docs/commands/passkey.md) for how gopass stores passkeys.
 
 ## Development
 
-Contributions to this project are welcome!
+```bash
+corepack enable pnpm
+pnpm install
+make develop          # the chrome/ and firefox/ folders to load in a browser
+make package          # the release folders
+npm test              # Biome, web-ext lint, vitest with 100% coverage
+npm run test:e2e      # Playwright in Docker
+make run-firefox      # a temporary Firefox with the development build
+```
 
-For details on Pull Requests please read [CONTRIBUTING.md](./CONTRIBUTING.md).
-
-To start with development of this extension
-* clone the repo
-* install latest Node.js LTS version (includes `corepack`)
-* run `corepack enable pnpm` to enable the `pnpm` package manager
-* run `pnpm install` to install the dependencies
-* run `make develop` to setup the development directories for Firefox and Chrome
-* run `make package` to setup the release directories for Firefox and Chrome
-* run `npm test` to run all unit tests, linters and auto-formatters
-* run `npm run test:e2e` to run Playwright tests within a temporary Docker container
-* run `make run-firefox` to start an empty Firefox profile with the extension loaded and a debugger open
+`npm test` lints `firefox-release/`, so run `make package` first. vitest needs Node 22 or newer. A tag `vX.Y.Z` releases a new version: see [RELEASE.md](RELEASE.md). Read [CONTRIBUTING.md](CONTRIBUTING.md) before a pull request.
 
 ### Passkey test vectors
 
 The passkey unit tests in `tests/unit/passkey-vectors.test.mjs` check the extension against the shared test vectors of [formato](https://github.com/elpasaporte/formato), which gopass's own `pkg/passkey` made. `tests/vectors/gopass-1.17.6.json` is a pinned copy and `tests/vectors/VECTORS_REF` names the formato commit it comes from. Never edit either by hand: `pnpm vectors <formato checkout>` copies the file as committed at the checkout's HEAD, `pnpm vectors <commit>` downloads it from GitHub at that full commit hash, and both write `VECTORS_REF`. CI downloads formato's file at `VECTORS_REF` and fails on a difference, so push the formato commit before the copy.
+
+## Credits
+
+puente is a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge) by the gopass team, under the MIT license. Its [README](https://github.com/gopasspw/gopassbridge#readme) describes the original extension, which is on addons.mozilla.org and in the Chrome Web Store as "Gopass Bridge". The fork [1995parham/gopassbridge](https://github.com/1995parham/gopassbridge) carries puente's changes back to upstream as pull requests.

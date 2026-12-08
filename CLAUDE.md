@@ -35,5 +35,5 @@ pnpm vectors <formato checkout or commit>
 - **The background script uses `browser.i18n`**, never the bare `i18n`: Chrome's service worker does not load `i18n.js`.
 - **The `fill-login` command** fills the site's entry only when `queryHost` finds exactly one; otherwise it opens the popup, so a shortcut never picks between accounts.
 - **Tests import the extension by relative path** (`../../web-extension/...`).
-- **gopassbridge's own README stays below puente's part of `README.md`**, as upstream wrote it.
+- **The README is puente's own.** It never links to gopassbridge's store listings (people installed gopassbridge from them by mistake); gopassbridge is credited, with a link to its README, under "Credits".
 - **Public repository.** Never commit a store entry, a real passkey, a key, the AMO credentials or `chrome.pem`.
