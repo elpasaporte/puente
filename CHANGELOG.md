@@ -1,3 +1,12 @@
+## 2.4.0 / 2026-12-08
+
+* A shortcut, `Ctrl+Shift+L` (`Cmd+Shift+L` on a Mac), fills the login for the site without the popup when the site has one entry, and opens the popup when it has several
+* puente fills the entry's one-time code (TOTP) when the page asks for one, after the login or on the page that follows; the option "Fill the one-time code" turns it off
+* An entry without a password and with a `login-method` field fills only the username and says "Sign in with Google" (or the provider it names), as the Android app does
+* The folder button in the search field lists the store's top-level folders with their icons and counts; a page that is not a website shows them at once
+* The setup help names `puente-host` and `puente-setup`, and its link opens puente's install steps
+* Chrome shows the messages of the background script again; it failed on a missing `i18n` in the service worker
+
 ## 2.3.0 / 2026-12-08
 
 * Each search result shows the icon of its top-level folder, in the folder's colour, as the Android app does. The icons come from the store's `.icons.json` through [pilar](https://github.com/elpasaporte/pilar), the host that `puente-host` 0.3.0 installs; with gopass-jsonapi the popup looks as before
