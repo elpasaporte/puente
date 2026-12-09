@@ -7,7 +7,7 @@
 [![E2E Tests](https://github.com/elpasaporte/puente/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/elpasaporte/puente/actions/workflows/e2e.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-*Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte) for Firefox and Chrome: it fills logins, one-time codes and passkeys from your [gopass](https://www.gopass.pw) password store. It talks to gopass through [pilar](https://github.com/elpasaporte/pilar), El Pasaporte's native-messaging host, and also works with `gopass-jsonapi`. puente is a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge); see [Credits](#credits).
+*Puente* is Spanish for "bridge". puente is the browser extension of [El Pasaporte](https://github.com/elpasaporte) for Firefox, Chrome and Edge: it fills logins, one-time codes and passkeys from your [gopass](https://www.gopass.pw) password store. It talks to gopass through [pilar](https://github.com/elpasaporte/pilar), El Pasaporte's native-messaging host, and also works with `gopass-jsonapi`. puente is a fork of [gopassbridge](https://github.com/gopasspw/gopassbridge); see [Credits](#credits).
 
 ## What puente does
 
@@ -33,6 +33,7 @@ puente is on [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/puent
 
 2. **Firefox:** install [puente from addons.mozilla.org](https://addons.mozilla.org/firefox/addon/puente-gopass/), or search for "puente" in Firefox's add-ons. Firefox updates it by itself. The `puente-X.Y.Z.xpi` of each [release](https://github.com/elpasaporte/puente/releases/latest) is the same signed file.
 3. **Chrome:** download `puente-X.Y.Z-chrome.zip` from the [newest release](https://github.com/elpasaporte/puente/releases/latest) and unpack it, or run `make develop` in a clone. Open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and choose the folder (`chrome` in a clone). Chrome does not update an unpacked extension: load the next release the same way.
+4. **Microsoft Edge:** Edge runs the Chrome build. Open `edge://extensions`, turn on "Developer mode", click "Load unpacked" and choose the same folder. Edge needs puente-host 0.4.0 or newer, whose `puente-setup install` also registers the host with Edge.
 
 puente's Firefox ID is `puente@elpasaporte.github.io`, so it does not replace gopassbridge; remove gopassbridge first, in every browser profile. The host allows both, so gopassbridge keeps working with pilar if you keep it.
 
