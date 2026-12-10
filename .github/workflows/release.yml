@@ -2,9 +2,9 @@ name: Release
 
 # A tag vX.Y.Z builds the extension, submits the Firefox package to
 # addons.mozilla.org on the listed channel with the listing in
-# store/amo-metadata.json, publishes a GitHub release with the signed .xpi,
-# the Chrome zip, and updates.json, and then submits the Chrome zip to the
-# Chrome Web Store. Firefox updates a listed copy from addons.mozilla.org;
+# store/amo-metadata.json, submits the Chrome zip to the Chrome Web Store, and
+# publishes a GitHub release with the signed .xpi, the Chrome zip, and
+# updates.json. Firefox updates a listed copy from addons.mozilla.org;
 # updates.json is for copies up to 2.4.0, whose manifest still names it as
 # update_url.
 #
@@ -68,71 +68,20 @@ jobs:
         env:
           CI: true
 
-      # Mozilla refuses a version it has already, and a listed version can
-      # wait in its review queue for longer than one run. So the package is
-      # submitted only once, and the next step waits for the signature: when
-      # it gives up, run this job again later and it continues from there.
-      - name: Submit the Firefox package to Mozilla (listed)
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: |
-          status=0
-          node scripts/amo.mjs exists "${VERSION#v}" || status=$?
-          if [ "$status" -eq 0 ]; then
-            echo "Mozilla has ${VERSION#v} already; not submitted again."
-            exit 0
-          elif [ "$status" -ne 1 ]; then
-            exit "$status"
-          fi
-          node_modules/.bin/web-ext sign \
-            --source-dir firefox-release \
-            --artifacts-dir web-ext-artifacts \
-            --channel listed \
-            --amo-metadata store/amo-metadata.json \
-            --approval-timeout 0 \
-            --api-key "$AMO_JWT_ISSUER" \
-            --api-secret "$AMO_JWT_SECRET"
-
-      - name: Download the package Mozilla signed
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: node scripts/amo.mjs download "${VERSION#v}" "puente-${VERSION#v}.xpi" 120
-
       - name: Package for Chrome
         run: cd chrome-release && zip -qr "../puente-${VERSION#v}-chrome.zip" .
 
-      - name: Write updates.json
-        run: |
-          version="${VERSION#v}"
-          jq -n --arg version "$version" \
-            --arg link "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/puente-${version}.xpi" \
-            '{addons: {"puente@elpasaporte.github.io": {updates: [{version: $version, update_link: $link}]}}}' \
-            >updates.json
-
-      - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version="${VERSION#v}"
-          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "The release $VERSION exists already."
-            exit 0
-          fi
-          notes=$(awk -v v="$version" '$0 ~ "^## " v " " {on=1; next} /^## / {on=0} on' CHANGELOG.md)
-          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --title "puente $version" --notes "$notes" \
-            "puente-${version}.xpi" "puente-${version}-chrome.zip" updates.json
-
-      # Chrome Web Store API v2. The store refuses an upload while an older
-      # version waits for its review: cancel that submission in the dashboard,
-      # then run this job again. A version the store has already is skipped,
-      # so the job can run again after Mozilla's review.
+      # Chrome Web Store API v2, before Mozilla's review, which can take days.
+      # A store failure does not stop the Firefox package and the GitHub
+      # release. The store refuses an upload while an older version waits for
+      # its review: cancel that submission in the dashboard, then run this job
+      # again. A version the store has already is skipped.
       - name: Sign in to Google Cloud for the Chrome Web Store
         id: cws_auth
         if: >-
           env.CWS_PUBLISHER_ID != '' && env.CWS_ITEM_ID != ''
           && env.CWS_WORKLOAD_IDENTITY_PROVIDER != '' && env.CWS_SERVICE_ACCOUNT != ''
+        continue-on-error: true
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ env.CWS_WORKLOAD_IDENTITY_PROVIDER }}
@@ -143,6 +92,7 @@ jobs:
 
       - name: Submit to the Chrome Web Store
         if: steps.cws_auth.outcome == 'success'
+        continue-on-error: true
         env:
           TOKEN: ${{ steps.cws_auth.outputs.access_token }}
         run: |
@@ -177,3 +127,56 @@ jobs:
             "${api}/v2/${item}:publish")
           echo "$publish"
           echo "::notice::Chrome Web Store: ${version} is $(jq -r .state <<<"$publish")."
+
+      # Mozilla refuses a version it has already, and a listed version can
+      # wait in its review queue for longer than one run. So the package is
+      # submitted only once, and the next step waits for the signature: when
+      # it gives up, run this job again later and it continues from there.
+      - name: Submit the Firefox package to Mozilla (listed)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          status=0
+          node scripts/amo.mjs exists "${VERSION#v}" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "Mozilla has ${VERSION#v} already; not submitted again."
+            exit 0
+          elif [ "$status" -ne 1 ]; then
+            exit "$status"
+          fi
+          node_modules/.bin/web-ext sign \
+            --source-dir firefox-release \
+            --artifacts-dir web-ext-artifacts \
+            --channel listed \
+            --amo-metadata store/amo-metadata.json \
+            --approval-timeout 0 \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET"
+
+      - name: Download the package Mozilla signed
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node scripts/amo.mjs download "${VERSION#v}" "puente-${VERSION#v}.xpi" 120
+
+      - name: Write updates.json
+        run: |
+          version="${VERSION#v}"
+          jq -n --arg version "$version" \
+            --arg link "https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION}/puente-${version}.xpi" \
+            '{addons: {"puente@elpasaporte.github.io": {updates: [{version: $version, update_link: $link}]}}}' \
+            >updates.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${VERSION#v}"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $VERSION exists already."
+            exit 0
+          fi
+          notes=$(awk -v v="$version" '$0 ~ "^## " v " " {on=1; next} /^## / {on=0} on' CHANGELOG.md)
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --title "puente $version" --notes "$notes" \
+            "puente-${version}.xpi" "puente-${version}-chrome.zip" updates.json
