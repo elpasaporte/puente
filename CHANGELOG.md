@@ -1,3 +1,11 @@
+## 2.4.2 / 2026-12-10
+
+* puente reads the `autocomplete` attributes of a page: it fills the field marked `username` and the one marked `current-password`, and never fills a field marked `new-password`, so a sign-up or password change form no longer gets the entry's password
+* Two-step logins (Google, Microsoft, many banks): on a page that asks only for the username, puente fills it, and fills the password when its field appears after "Next", for up to a minute
+* puente ignores fields that the page hides with `hidden` or `aria-hidden`, such as the hidden password field on Google's first step
+* A field for a one-time code is never taken for the username
+* Releases go to the Chrome Web Store by themselves
+
 ## 2.4.1 / 2026-12-08
 
 * puente is listed on addons.mozilla.org as `puente-gopass`, so a search in Firefox's add-ons finds it after Mozilla's review; Firefox updates it from there
