@@ -6,6 +6,8 @@ Each release also sends the listing (summary, description, category, links, lice
 
 Mozilla reviews each listed version and can keep it in its review queue for longer than a run waits (two hours); the first listed version can wait for days. The run then fails at "Download the package Mozilla signed" and publishes nothing. Run the failed job again later (GitHub allows that for 30 days): it does not submit the version a second time, and it publishes the release once Mozilla has signed it. `scripts/amo.mjs exists X.Y.Z` and `download` ask Mozilla directly, with `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` in the environment.
 
+The last step submits `puente-X.Y.Z-chrome.zip` to the [Chrome Web Store](https://chromewebstore.google.com/detail/puente/dcfljialplggfhjgbpjgkmdidipijddc) through its API v2, and Google publishes it after its review. The job signs in to Google Cloud with its GitHub OIDC token as the service account in the repository variables `CWS_SERVICE_ACCOUNT` and `CWS_WORKLOAD_IDENTITY_PROVIDER`, with `CWS_PUBLISHER_ID` and `CWS_ITEM_ID`; without these variables the step is skipped. The store refuses an upload while an older version waits for its review: cancel that submission in the developer dashboard, then run the job again. A version the store has already is not submitted again. The API cannot change the listing's texts, icon or screenshots; change them in the dashboard.
+
 1. Choose the next version X.Y.Z with semantic versioning. Firefox only updates to a higher version.
 2. Set the version in `manifests/chrome-manifest.json`, `manifests/chrome-manifest-dev.json`, `manifests/firefox-manifest.json` and `package.json`.
 3. Write the release notes under `## X.Y.Z / YYYY-MM-DD` in `CHANGELOG.md`; the release takes its text from there.
