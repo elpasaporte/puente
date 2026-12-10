@@ -39,7 +39,39 @@ const exactLoginInputIdString = loginInputIds.map(exactMatch.bind(null, 'id')).j
     ],
     allLoginInputStringsJoined = allLoginInputStrings.join(',');
 
+// The autocomplete tokens of the HTML standard. A page that sets them says
+// what each field is, which is better than any guess from ids and names.
+const usernameAutocompleteSelector = 'input[autocomplete~="username" i]',
+    emailAutocompleteSelector = 'input[autocomplete~="email" i]',
+    oneTimeCodeSelector = '[autocomplete~="one-time-code" i]',
+    // A new password (sign-up, password change) is never filled with the
+    // entry's password: the page would store it, or reject it as reused.
+    passwordSelector = 'input[type=password]:not([autocomplete~="new-password" i])',
+    currentPasswordSelector = 'input[type=password][autocomplete~="current-password" i]',
+    // The first step of a two-step login has only the username. Fill it alone
+    // only when the field says it is one, not on any text field.
+    usernameOnlySelectors = [
+        usernameAutocompleteSelector,
+        loginInputIds.map(exactMatch.bind(null, 'id')).join(','),
+        loginInputIds.map(exactMatch.bind(null, 'name')).join(','),
+        emailAutocompleteSelector,
+        'input[type=email]',
+    ],
+    // How long a password waits for the second step of a two-step login.
+    pendingPasswordMs = 60_000;
+
+let pendingPassword = null;
+
+function isLoginCandidate(element) {
+    return !element.matches(oneTimeCodeSelector);
+}
+
 function isVisible(element) {
+    // A field the page hides from people, such as the hidden password field
+    // that Google's first sign-in step keeps for password managers.
+    if (element.closest('[hidden],[aria-hidden="true"]')) {
+        return false;
+    }
     const elementStyle = window.getComputedStyle(element);
     if (element.offsetWidth < 30) {
         return false;
@@ -93,8 +125,15 @@ function selectVisibleElements(selector) {
     return visibleElements;
 }
 
-function selectFirstVisiblePasswordElement(selector) {
-    for (const element of selectVisibleElements(selector)) {
+function selectFirstVisiblePasswordElement() {
+    return (
+        selectFirstNotIgnored(selectVisibleElements(currentPasswordSelector)) ||
+        selectFirstNotIgnored(selectVisibleElements(passwordSelector))
+    );
+}
+
+function selectFirstNotIgnored(elements) {
+    for (const element of elements) {
         if (
             ignorePasswordIds.every((ignore) => {
                 return element.id !== ignore;
@@ -107,9 +146,14 @@ function selectFirstVisiblePasswordElement(selector) {
     return null;
 }
 
-function selectFirstVisibleFormElement(form, selector, afterTabInd) {
+function selectFirstVisibleFormElement(form, selector, afterTabInd, accept = () => true) {
     for (const element of selectVisibleElements(selector)) {
-        if (element && form === element.form && (afterTabInd === undefined || element.tabIndex > afterTabInd)) {
+        if (
+            element &&
+            form === element.form &&
+            (afterTabInd === undefined || element.tabIndex > afterTabInd) &&
+            accept(element)
+        ) {
             return element;
         }
     }
@@ -134,8 +178,8 @@ function updateElement(element, newValue) {
 }
 
 function getLoginInputFromPasswordInputForm(passwordInputForm) {
-    for (const loginInput of allLoginInputStrings) {
-        const element = selectFirstVisibleFormElement(passwordInputForm, loginInput);
+    for (const loginInput of [usernameAutocompleteSelector, ...allLoginInputStrings]) {
+        const element = selectFirstVisibleFormElement(passwordInputForm, loginInput, undefined, isLoginCandidate);
         if (element) return element;
     }
 }
@@ -144,15 +188,33 @@ function _determineFieldsFromFocusedInput(focusedInput) {
     let passwordInput, loginInput;
     if (focusedInput.type === 'password') {
         passwordInput = focusedInput;
-    } else if (focusedInput.matches(allLoginInputStringsJoined)) {
+    } else if (
+        isLoginCandidate(focusedInput) &&
+        (focusedInput.matches(allLoginInputStringsJoined) || focusedInput.matches(usernameAutocompleteSelector))
+    ) {
         passwordInput =
-            selectFirstVisibleFormElement(focusedInput.form, 'input[type=password]', focusedInput.tabIndex) ||
-            selectFirstVisibleFormElement(focusedInput.form, 'input[type=password]');
-        if (passwordInput) {
+            selectFirstVisibleFormElement(focusedInput.form, passwordSelector, focusedInput.tabIndex) ||
+            selectFirstVisibleFormElement(focusedInput.form, passwordSelector);
+        if (passwordInput || isUsernameOnlyField(focusedInput)) {
             loginInput = focusedInput;
         }
     }
     return { passwordInput, loginInput };
+}
+
+function isUsernameOnlyField(element) {
+    return isLoginCandidate(element) && usernameOnlySelectors.some((selector) => element.matches(selector));
+}
+
+// The username field of a page that has no password field yet.
+function selectUsernameOnlyInput() {
+    for (const selector of usernameOnlySelectors) {
+        const element = selectVisibleElements(selector).find(isLoginCandidate);
+        if (element) {
+            return element;
+        }
+    }
+    return null;
 }
 
 function getInputFieldsFromFocus() {
@@ -171,7 +233,7 @@ function _getInputFieldsFromPasswordInput(passwordInput) {
     if (loginInput && loginInput.tabIndex > passwordInput.tabIndex) {
         const matchingPasswordInput = selectFirstVisibleFormElement(
             loginInput.form,
-            'input[type=password]',
+            passwordSelector,
             loginInput.tabIndex
         );
         passwordInput = matchingPasswordInput || passwordInput;
@@ -182,14 +244,14 @@ function _getInputFieldsFromPasswordInput(passwordInput) {
 function getInputFields() {
     const focusedInputs = getInputFieldsFromFocus();
     const loginInput = focusedInputs.loginInput;
-    const passwordInput = focusedInputs.passwordInput || selectFirstVisiblePasswordElement('input[type=password]');
+    const passwordInput = focusedInputs.passwordInput || selectFirstVisiblePasswordElement();
 
     if (passwordInput?.form && !focusedInputs.loginInput) {
         return _getInputFieldsFromPasswordInput(passwordInput);
     }
 
     return {
-        login: loginInput,
+        login: loginInput || (passwordInput ? undefined : selectUsernameOnlyInput()),
         password: passwordInput,
     };
 }
@@ -215,6 +277,41 @@ function updateInputFields(login, password) {
     }
     if (inputs.password) {
         updateElement(inputs.password, password);
+    } else if (inputs.login) {
+        waitForPasswordInput(password);
+    }
+}
+
+// The first step of a two-step login (Google, Microsoft, many banks) shows
+// only the username; the password field comes after "Next", often in the
+// same document. Keep the password in this content script for a minute and
+// fill the field when it appears. A new page load ends the wait.
+function waitForPasswordInput(password) {
+    stopWaitingForPasswordInput();
+    if (!password?.length) {
+        return;
+    }
+    const observer = new MutationObserver(() => {
+        const passwordInput = selectFirstVisiblePasswordElement();
+        if (passwordInput) {
+            updateElement(passwordInput, password);
+            stopWaitingForPasswordInput();
+        }
+    });
+    observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'type', 'aria-hidden'],
+    });
+    pendingPassword = { observer, timer: setTimeout(stopWaitingForPasswordInput, pendingPasswordMs) };
+}
+
+function stopWaitingForPasswordInput() {
+    if (pendingPassword) {
+        pendingPassword.observer.disconnect();
+        clearTimeout(pendingPassword.timer);
+        pendingPassword = null;
     }
 }
 
@@ -240,7 +337,7 @@ function selectOtpInput() {
 }
 
 function tryLogIn() {
-    const passwortInputs = selectVisibleElements('input[type=password]');
+    const passwortInputs = selectVisibleElements(passwordSelector);
     if (passwortInputs.length > 1) {
         passwortInputs[1].select();
     } else {
@@ -285,5 +382,6 @@ console.log('Content script for puente initialized');
 try {
     module.exports = {
         processMessage,
+        stopWaitingForPasswordInput,
     };
 } catch (_) {}

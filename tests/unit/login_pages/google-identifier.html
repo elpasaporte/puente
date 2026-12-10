@@ -1,0 +1,6 @@
+<!-- A reduced model, written by hand, of the structure of Google's first sign-in step: an email field with autocomplete "username webauthn" and a hidden password field for the browser's password manager. -->
+<form novalidate method="post" action="/signin/identifier">
+    <input type="email" class="test-login" id="identifierId" name="identifier" autocomplete="username webauthn" spellcheck="false">
+    <input type="password" class="test-not-filled" name="hiddenPassword" tabindex="-1" aria-hidden="true">
+    <button type="button">Next</button>
+</form>

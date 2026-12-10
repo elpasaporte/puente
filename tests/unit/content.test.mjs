@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const HIGHLIGHT_BORDER = '3px solid blue';
 
@@ -52,6 +52,12 @@ describe('content', () => {
         offsetWidthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(50);
 
         content = await import('../../web-extension/content.js');
+    });
+
+    // Each test loads the script again, so a wait for a two-step login from
+    // one test would fill a field in the next.
+    afterEach(() => {
+        content.stopWaitingForPasswordInput();
     });
 
     describe('on sample login form', () => {
@@ -332,7 +338,7 @@ describe('content', () => {
         expectClassHasNoBorder('ignored_input');
     });
 
-    test('updateInputFields does not update standalone login field (requires password field)', () => {
+    test('updateInputFields fills a standalone field named for the username', () => {
         document.body.innerHTML = `
              <html><body><form>
                  <input id='login' type='text'>
@@ -341,7 +347,19 @@ describe('content', () => {
 
         content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'user', password: 'pw' });
 
-        expect(document.getElementById('login').value).toEqual('');
+        expect(document.getElementById('login').value).toEqual('user');
+    });
+
+    test('updateInputFields does not fill a standalone text field that is not a username', () => {
+        document.body.innerHTML = `
+             <html><body><form>
+                 <input id='search' type='text'>
+             </form></body></html>
+        `;
+
+        content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'user', password: 'pw' });
+
+        expect(document.getElementById('search').value).toEqual('');
     });
 
     test('updateInputFields does nothing if no fields detected', () => {
@@ -369,13 +387,24 @@ describe('content', () => {
         expectClassHasNoBorder('not_matching');
     });
 
-    test('with focused username, handles missing password field', () => {
+    test('with focused username and no password field, marks the username', () => {
         document.body.innerHTML = `
              <html><body><form>
-                 <input id='username' class="not_matching" type='text'>
+                 <input id='username' class="username" type='text'>
              </form></body></html>`;
 
         document.getElementById('username').focus();
+        content.processMessage({ type: 'MARK_LOGIN_FIELDS' });
+        expectClassHasBorder('username');
+    });
+
+    test('with a focused text field that is not a username and no password field, marks nothing', () => {
+        document.body.innerHTML = `
+             <html><body><form>
+                 <input id='user-search' class="not_matching" type='text'>
+             </form></body></html>`;
+
+        document.getElementById('user-search').focus();
         content.processMessage({ type: 'MARK_LOGIN_FIELDS' });
         expectClassHasNoBorder('not_matching');
     });
@@ -478,6 +507,85 @@ describe('content', () => {
                     expect(clickCallback.mock.calls.length).toBe(0);
                 });
             }
+        });
+    });
+
+    // Pages that need the autocomplete tokens or the two-step fill. Each page
+    // marks the fields: test-login and test-password must be filled,
+    // test-not-filled and test-not-filled-2 must stay empty.
+    describe.each([
+        { page: 'google-identifier', login: true, password: false },
+        { page: 'microsoft-login', login: true, password: false },
+        { page: 'bank-two-step', login: true, password: false },
+        { page: 'signup-new-password', login: true, password: false },
+        { page: 'change-password', login: false, password: true },
+        { page: 'autocomplete-only', login: true, password: true },
+    ])('on $page', ({ page, login, password }) => {
+        beforeEach(() => {
+            document.body.innerHTML = fs.readFileSync(
+                path.join(import.meta.dirname, 'login_pages', `${page}.html`),
+                'utf8'
+            );
+        });
+
+        test('fills the right fields', () => {
+            content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'someone', password: 'secret' });
+
+            if (login) expectClassHasValue('test-login', 'someone');
+            if (password) expectClassHasValue('test-password', 'secret');
+            for (const cls of ['test-not-filled', 'test-not-filled-2']) {
+                const element = document.getElementsByClassName(cls)[0];
+                if (element) expect(element.value).toEqual('');
+            }
+        });
+    });
+
+    describe('two-step login', () => {
+        beforeEach(() => {
+            document.body.innerHTML = fs.readFileSync(
+                path.join(import.meta.dirname, 'login_pages', 'google-identifier.html'),
+                'utf8'
+            );
+        });
+
+        function showPasswordStep() {
+            const form = document.querySelector('form');
+            form.innerHTML =
+                '<input type="password" class="test-password" name="Passwd" autocomplete="current-password">';
+        }
+
+        test('fills the password when its field appears', async () => {
+            content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'someone', password: 'secret' });
+            expectClassHasValue('test-login', 'someone');
+
+            showPasswordStep();
+            await vi.waitFor(() => expectClassHasValue('test-password', 'secret'));
+        });
+
+        test('forgets the password after a minute', async () => {
+            content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'someone', password: 'secret' });
+            vi.advanceTimersByTime(60_000);
+
+            showPasswordStep();
+            await vi.advanceTimersByTimeAsync(100);
+            expectClassHasValue('test-password', '');
+        });
+
+        test('does not wait when the entry has no password', async () => {
+            content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'someone', password: '' });
+
+            showPasswordStep();
+            await vi.advanceTimersByTimeAsync(100);
+            expectClassHasValue('test-password', '');
+        });
+
+        test('never fills a new password field that appears', async () => {
+            content.processMessage({ type: 'FILL_LOGIN_FIELDS', login: 'someone', password: 'secret' });
+
+            document.querySelector('form').innerHTML =
+                '<input type="password" class="test-not-filled" autocomplete="new-password">';
+            await vi.advanceTimersByTimeAsync(100);
+            expectClassHasValue('test-not-filled', '');
         });
     });
 

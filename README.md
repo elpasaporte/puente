@@ -11,7 +11,7 @@
 
 ## What puente does
 
-- **Logins.** The popup lists the entries for the current site; a click fills the username and the password, and can submit the form. Search the whole store from the same field.
+- **Logins.** The popup lists the entries for the current site; a click fills the username and the password, and can submit the form. Search the whole store from the same field. puente follows the page's `autocomplete` marks, so it never puts the entry's password into a new-password field, and on a two-step login it fills the username first and the password when its field appears.
 - **A shortcut that fills at once.** `Ctrl+Shift+L` (`Cmd+Shift+L` on a Mac) fills the login when the site has one entry, and opens the popup when it has none or several.
 - **One-time codes.** When a page asks for a code (a field marked `autocomplete="one-time-code"`, or one named for a code), puente fills the entry's current TOTP code, after the login or on the page that follows.
 - **Passkeys.** puente signs in and registers on websites with passkeys stored in gopass; see [Passkeys](#passkeys).
