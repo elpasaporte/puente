@@ -2,7 +2,8 @@ name: Release
 
 # A tag vX.Y.Z builds the extension, submits the Firefox package to
 # addons.mozilla.org on the listed channel with the listing in
-# store/amo-metadata.json, submits the Chrome zip to the Chrome Web Store, and
+# store/amo-metadata.json, submits the Chrome zip to the Chrome Web Store and
+# Microsoft Edge Add-ons, and
 # publishes a GitHub release with the signed .xpi, the Chrome zip, and
 # updates.json. Firefox updates a listed copy from addons.mozilla.org;
 # updates.json is for copies up to 2.4.0, whose manifest still names it as
@@ -13,6 +14,11 @@ name: Release
 # signs in to Google Cloud with its GitHub OIDC token as the service account,
 # so there is no secret to store or rotate. Without them the store step is
 # skipped.
+#
+# Microsoft Edge Add-ons (API v1.1): the variable EDGE_PRODUCT_ID and the
+# secrets EDGE_CLIENT_ID and EDGE_API_KEY (Partner Center > Microsoft Edge >
+# Publish API; the key expires, so renew it there). Without them the Edge step
+# is skipped.
 on:
   push:
     tags:
@@ -34,6 +40,9 @@ jobs:
       CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
       CWS_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.CWS_WORKLOAD_IDENTITY_PROVIDER }}
       CWS_SERVICE_ACCOUNT: ${{ vars.CWS_SERVICE_ACCOUNT }}
+      EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -127,6 +136,69 @@ jobs:
             "${api}/v2/${item}:publish")
           echo "$publish"
           echo "::notice::Chrome Web Store: ${version} is $(jq -r .state <<<"$publish")."
+
+      # Microsoft Edge Add-ons takes the same zip. Edge refuses a submission
+      # while another waits for its review (InProgressSubmission); that is a
+      # warning, not an error, because the job runs again after Mozilla's
+      # review, when this version may be the one in review.
+      - name: Submit to Microsoft Edge Add-ons
+        if: env.EDGE_PRODUCT_ID != '' && env.EDGE_CLIENT_ID != '' && env.EDGE_API_KEY != ''
+        continue-on-error: true
+        run: |
+          version="${VERSION#v}"
+          api="https://api.addons.microsoftedge.microsoft.com/v1/products/${EDGE_PRODUCT_ID}/submissions"
+          auth=(-H "Authorization: ApiKey ${EDGE_API_KEY}" -H "X-ClientID: ${EDGE_CLIENT_ID}")
+
+          in_review() {
+            echo "::warning::Microsoft Edge Add-ons: another submission waits for review; ${version} was not submitted."
+            exit 0
+          }
+          # Waits for an operation; $1 is its URL. Prints its final JSON, and
+          # fails unless it succeeded.
+          wait_for() {
+            local body status
+            for _ in $(seq 60); do
+              body=$(curl -sS --fail-with-body "${auth[@]}" "$1")
+              status=$(jq -r .status <<<"$body")
+              [ "$status" = "InProgress" ] || break
+              sleep 10
+            done
+            echo "$body"
+            if grep -q InProgressSubmission <<<"$body"; then in_review; fi
+            [ "$status" = "Succeeded" ]
+          }
+          # Sends a request that starts an operation, and prints the operation
+          # ID from the Location header of the 202 response. Returns 2 when
+          # another submission waits for review: it runs in $( ), where an
+          # exit would end only the subshell.
+          start() {
+            local code
+            code=$(curl -sS -D headers.txt -o body.txt -w '%{http_code}' "${auth[@]}" -X POST "$@")
+            if [ "$code" != "202" ]; then
+              echo "HTTP ${code}: $(cat body.txt)" >&2
+              if grep -q InProgressSubmission body.txt; then return 2; fi
+              return 1
+            fi
+            tr -d '\r' <headers.txt | sed -n 's/^location: *//Ip' | sed 's|.*/||'
+          }
+
+          rc=0
+          op=$(start -H "Content-Type: application/zip" -T "puente-${version}-chrome.zip" "${api}/draft/package") || rc=$?
+          if [ "$rc" -eq 2 ]; then in_review; elif [ "$rc" -ne 0 ]; then exit 1; fi
+          if ! wait_for "${api}/draft/package/operations/${op}"; then
+            echo "::error::The Edge upload of ${version} failed."
+            exit 1
+          fi
+
+          notes=$(jq -n --arg v "$version" '{notes: "puente \($v), built by the release workflow of github.com/elpasaporte/puente."}')
+          rc=0
+          op=$(start -H "Content-Type: application/json" -d "$notes" "$api") || rc=$?
+          if [ "$rc" -eq 2 ]; then in_review; elif [ "$rc" -ne 0 ]; then exit 1; fi
+          if ! wait_for "${api}/operations/${op}"; then
+            echo "::error::The Edge submission of ${version} failed."
+            exit 1
+          fi
+          echo "::notice::Microsoft Edge Add-ons: ${version} is submitted for review."
 
       # Mozilla refuses a version it has already, and a listed version can
       # wait in its review queue for longer than one run. So the package is
