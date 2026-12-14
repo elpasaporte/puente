@@ -61,6 +61,10 @@ beforeEach(() => {
                 remove: vi.fn((_keys, callback) => (callback ? callback() : Promise.resolve())),
                 clear: vi.fn(() => Promise.resolve()),
             },
+            session: {
+                get: vi.fn((_keys) => Promise.resolve({})),
+                set: vi.fn(() => Promise.resolve()),
+            },
             onChanged: {
                 addListener: vi.fn(),
                 removeListener: vi.fn(),

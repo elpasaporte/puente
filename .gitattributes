@@ -1,3 +1,5 @@
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 # formato's vectors are compared byte for byte with formato's copy: no CRLF on Windows.
 tests/vectors/gopass-1.17.6.json -text
+# The EFF word list is checked by its SHA-256: no CRLF on Windows.
+web-extension/vendor/eff_large_wordlist.txt -text

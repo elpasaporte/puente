@@ -48,6 +48,11 @@ const usernameAutocompleteSelector = 'input[autocomplete~="username" i]',
     // entry's password: the page would store it, or reject it as reused.
     passwordSelector = 'input[type=password]:not([autocomplete~="new-password" i])',
     currentPasswordSelector = 'input[type=password][autocomplete~="current-password" i]',
+    // A password puente generated goes only into new-password fields, or,
+    // on a page that marks none, into the password fields that are not
+    // marked as the current one.
+    newPasswordSelector = 'input[type=password][autocomplete~="new-password" i]',
+    unmarkedPasswordSelector = 'input[type=password]:not([autocomplete~="current-password" i])',
     // The first step of a two-step login has only the username. Fill it alone
     // only when the field says it is one, not on any text field.
     usernameOnlySelectors = [
@@ -352,6 +357,17 @@ function tryLogIn() {
     }
 }
 
+function fillNewPassword(password) {
+    let fields = selectVisibleElements(newPasswordSelector);
+    if (!fields.length) {
+        fields = selectVisibleElements(unmarkedPasswordSelector);
+    }
+    fields.forEach((field) => {
+        updateElement(field, password);
+    });
+    return fields.length;
+}
+
 function processMessage(message) {
     switch (message.type) {
         case 'MARK_LOGIN_FIELDS':
@@ -360,6 +376,8 @@ function processMessage(message) {
         case 'FILL_LOGIN_FIELDS':
             updateInputFields(message.login, message.password);
             return Promise.resolve({ otpField: selectOtpInput() !== null });
+        case 'FILL_NEW_PASSWORD':
+            return Promise.resolve({ filled: fillNewPassword(message.password) });
         case 'FILL_OTP_FIELD': {
             const otpInput = selectOtpInput();
             if (otpInput) {

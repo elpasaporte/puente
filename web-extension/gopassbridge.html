@@ -54,25 +54,33 @@
             </div>
             <div>
               <label for="create_password">__MSG_createPasswordLabel__:</label>
-              <input
-                id="create_password"
-                type="text"
-                disabled="disabled"
-                placeholder="__MSG_createPasswordAutogeneratePlaceholder__"
+              <input id="create_password" type="text" placeholder="__MSG_createPasswordPlaceholder__">
+            </div>
+            <div>
+              <label for="create_passphrase">__MSG_createPassphraseLabel__</label>
+              <input id="create_passphrase" type="checkbox">
+            </div>
+            <div>
+              <label id="create_generate_length_label" for="create_generate_length"
+                >__MSG_createGenerateLengthLabel__</label
               >
-            </div>
-            <div>
-              <label for="create_generate">__MSG_createGenerateLabel__</label>
-              <input id="create_generate" type="checkbox" checked>
-            </div>
-            <div>
-              <label for="create_generate_length">__MSG_createGenerateLengthLabel__:</label>
               <input id="create_generate_length" type="number" min="1" max="50" value="24">
             </div>
             <div>
               <label for="create_use_symbols">__MSG_createUseSymbolsLabel__</label>
               <input id="create_use_symbols" type="checkbox" checked>
             </div>
+            <div class="row">
+              <button type="button" id="create_generate">__MSG_createGenerateButton__</button>
+              <button type="button" id="create_copy">__MSG_createCopyButton__</button>
+              <button type="button" id="create_fill">__MSG_createFillButton__</button>
+              <button type="button" id="create_discard" class="danger" style="display: none;">
+                __MSG_createDiscardButton__
+              </button>
+            </div>
+            <p id="create_strength" class="create-note"></p>
+            <p id="create_status" class="create-note" role="status"></p>
+            <p class="create-note">__MSG_createPendingHint__</p>
             <div class="row">
               <button type="button" id="create_docreate" class="primary" style="display: none;">
                 __MSG_createDoCreateButton__
@@ -92,6 +100,8 @@
     <script src="folder-icons.js"></script>
     <script src="popup.js"></script>
     <script src="i18n.js"></script>
+    <script src="generator.js"></script>
+    <script src="pending.js"></script>
     <script src="create.js"></script>
     <script src="search.js"></script>
     <script src="details.js"></script>

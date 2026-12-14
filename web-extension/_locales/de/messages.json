@@ -67,10 +67,6 @@
     "message": "Passwort",
     "description": "label for password"
   },
-  "createGenerateLabel": {
-    "message": "Automatisch erzeugen",
-    "description": "label for generate checkbox"
-  },
   "createGenerateLengthLabel": {
     "message": "Passwortlänge",
     "description": "label for length input"
@@ -87,13 +83,69 @@
     "message": "Abbrechen",
     "description": "caption for abort button"
   },
-  "createPasswordAutogeneratePlaceholder": {
-    "message": "wird automatisch erzeugt",
-    "description": "password placeholder when autogeneration is used"
-  },
   "createPasswordPlaceholder": {
-    "message": "Passwort hier eingeben",
-    "description": "password placeholder when input is used"
+    "message": "Passwort eingeben oder erzeugen",
+    "description": "password placeholder"
+  },
+  "createPassphraseLabel": {
+    "message": "Passphrase aus der EFF-Wortliste",
+    "description": "label for the passphrase checkbox"
+  },
+  "createPassphraseWordsLabel": {
+    "message": "Wörter",
+    "description": "label for the word count"
+  },
+  "createGenerateButton": {
+    "message": "Erzeugen",
+    "description": "caption for generate button"
+  },
+  "createCopyButton": {
+    "message": "Kopieren",
+    "description": "caption for copy button"
+  },
+  "createFillButton": {
+    "message": "In Seite einfügen",
+    "description": "caption for the button that fills the generated password into the page"
+  },
+  "createDiscardButton": {
+    "message": "Verwerfen",
+    "description": "caption for discard button"
+  },
+  "createStrengthText": {
+    "message": "Stärke: etwa $1 Bit",
+    "description": "strength of a generated password; $1 is the bits of entropy"
+  },
+  "createCopiedMessage": {
+    "message": "Kopiert.",
+    "description": "after copying the password"
+  },
+  "createFilledMessage": {
+    "message": "In die Seite eingefügt.",
+    "description": "after filling the password into the page"
+  },
+  "createNoPasswordFieldMessage": {
+    "message": "Diese Seite hat kein Feld für ein neues Passwort.",
+    "description": "when the page has no new password field"
+  },
+  "createPendingRestoredMessage": {
+    "message": "Für diese Seite erzeugt und noch nicht gespeichert.",
+    "description": "when the dialog shows a pending generated password"
+  },
+  "createPendingHint": {
+    "message": "Ein erzeugtes Passwort bleibt im Speicher des Browsers, bis du es speicherst: höchstens 24 Stunden und nie über das Schließen des Browsers hinaus.",
+    "description": "how long a generated password is kept"
+  },
+  "generatorTooShortMessage": {
+    "message": "Wähle mindestens $1.",
+    "description": "length too short for the generator; $1 is the minimum"
+  },
+  "optionsGeneratePassphraseLabel": {
+    "message": "Passphrasen aus der EFF-Wortliste erzeugen",
+    "description": "option label"
+  },
+  "optionsDefaultPassphraseWordsLabel": {
+    "message": "Standardanzahl der Wörter einer Passphrase",
+    "description": "option label"
   },
   "optionsChangelogTitle": {
     "message": "Änderungshistorie",

@@ -540,6 +540,35 @@ describe('content', () => {
         });
     });
 
+    // A generated password goes into new-password fields only; the fields
+    // named in `filled` take it and those in `kept` stay empty.
+    describe.each([
+        { page: 'signup-new-password', filled: ['user[password]', 'user[password_confirmation]'], kept: [] },
+        { page: 'change-password', filled: ['new', 'confirm'], kept: ['old'] },
+        { page: 'signup-unmarked', filled: ['password', 'password_repeat'], kept: [] },
+        { page: 'autocomplete-only', filled: [], kept: ['f_2'] },
+    ])('generated password on $page', ({ page, filled, kept }) => {
+        let response;
+
+        beforeEach(async () => {
+            document.body.innerHTML = fs.readFileSync(
+                path.join(import.meta.dirname, 'login_pages', `${page}.html`),
+                'utf8'
+            );
+            response = await content.processMessage({ type: 'FILL_NEW_PASSWORD', password: 'new-secret' });
+        });
+
+        test('fills the new password fields', () => {
+            expect(response).toEqual({ filled: filled.length });
+            for (const name of filled) {
+                expect(document.querySelector(`[name="${name}"]`).value).toEqual('new-secret');
+            }
+            for (const name of kept) {
+                expect(document.querySelector(`[name="${name}"]`).value).toEqual('');
+            }
+        });
+    });
+
     describe('two-step login', () => {
         beforeEach(() => {
             document.body.innerHTML = fs.readFileSync(

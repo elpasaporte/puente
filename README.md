@@ -16,6 +16,7 @@
 - **One-time codes.** When a page asks for a code (a field marked `autocomplete="one-time-code"`, or one named for a code), puente fills the entry's current TOTP code, after the login or on the page that follows.
 - **Passkeys.** puente signs in and registers on websites with passkeys stored in gopass; see [Passkeys](#passkeys).
 - **Folder icons.** Each result shows the icon of its top-level folder in the folder's colour, from the store's `.icons.json`, as the Android app [pasaporte-android](https://github.com/elpasaporte/pasaporte-android) shows them. The folder button at the end of the search field lists the folders with the number of entries in each. The icons need pilar; with `gopass-jsonapi` the results keep the key.
+- **New passwords.** The create dialog generates the password in the browser: random characters (each class at least once) or a passphrase of words from [EFF's large word list](https://www.eff.org/dice), the list `gopass pwgen --xkcd` uses, six words by default (about 77 bits). It shows the strength, copies the password, and fills it into the page's new-password fields, so you can sign up before you save. Until gopass stores it, the password is kept for the site in the browser's memory (`storage.session`, never on disk): reopen the popup and it is still there. It is gone after 24 hours, when the browser closes, or when you discard it.
 - **Entries without a password.** An entry with a `login-method` field (`google`, `apple`, `github`, `microsoft`, `sso` or `magic-link`, as the Android app writes it) fills only the username and says "Sign in with Google" instead of submitting the form.
 - **HTTP authentication.** puente can answer a site's basic-authentication dialog from the store.
 - **A glass design** in light and dark mode, the same as the El Pasaporte apps.
@@ -39,7 +40,7 @@ puente's Firefox ID is `puente@elpasaporte.github.io`, so it does not replace go
 
 ## Settings
 
-The settings page (the extension's "Options" or "Preferences") has these switches: mark the login fields, show notifications, submit the form after filling, fill the one-time code, answer HTTP authentication, append the login to a new entry's name, and use passkeys from gopass. It also sets the default folder and password length of new entries and the keys that the details view hides.
+The settings page (the extension's "Options" or "Preferences") has these switches: mark the login fields, show notifications, submit the form after filling, fill the one-time code, answer HTTP authentication, append the login to a new entry's name, and use passkeys from gopass. It also sets the default folder and password length of new entries, whether new passwords are passphrases and how many words they have, and the keys that the details view hides.
 
 Change the keyboard shortcuts in `chrome://extensions/shortcuts` in Chrome, or with "Manage Extension Shortcuts" in the gear menu of Firefox's add-ons page.
 

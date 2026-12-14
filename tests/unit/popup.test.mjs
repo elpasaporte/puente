@@ -16,6 +16,7 @@ describe('popup', () => {
         global.urlDomain = vi.fn(() => 'domain.test');
         global.currentPageUrl = 'http://domain.test';
         global.openURLOnEvent = vi.fn();
+        global.resetGenerator = vi.fn().mockResolvedValue();
 
         popup = await import('../../web-extension/popup.js');
 
@@ -92,6 +93,11 @@ describe('popup', () => {
         test('fills in name from url', async () => {
             await switchToEditPromise;
             expect(document.getElementById('create_name').value).toBe('myfolder/domain.test');
+        });
+
+        test('resets the generator with the settings', async () => {
+            await switchToEditPromise;
+            expect(global.resetGenerator.mock.calls).toEqual([[{ defaultfolder: 'myfolder' }]]);
         });
     });
 

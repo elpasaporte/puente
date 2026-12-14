@@ -57,16 +57,24 @@ function _handleUrlSearch(url) {
     const searchUrl = urlDomain(url);
     if (searchUrl) {
         return getLocalStorageKey(LAST_DOMAIN_SEARCH_PREFIX + searchUrl).then((value) => {
-            if (value) {
-                return search(value).then(restoreDetailView);
-            } else {
-                return searchHost(searchUrl).then(restoreDetailView);
-            }
+            const searched = value ? search(value) : searchHost(searchUrl);
+            return searched.then(restoreDetailView).then(() => _showPendingPassword(searchUrl));
         });
     } else {
         document.getElementById('results').innerHTML = '';
     }
     return Promise.resolve();
+}
+
+// A password generated for this site and not saved yet opens the create
+// dialog again, with the password in it.
+function _showPendingPassword(host) {
+    return getPendingPassword(host).then((pending) => {
+        if (pending) {
+            return switchToCreateNewDialog();
+        }
+        return undefined;
+    });
 }
 
 try {

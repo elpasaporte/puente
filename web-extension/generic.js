@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS = {
     defaultfolder: 'Account',
     omitkeys: 'otpauth,totp',
     defaultpasswordlength: 24,
+    generatepassphrase: false,
+    defaultpassphrasewords: 6,
     appendlogintoname: false,
     passkeys: false,
 };

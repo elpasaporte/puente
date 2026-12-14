@@ -1,3 +1,10 @@
+## Unreleased
+
+* puente generates new passwords itself: random characters, or a passphrase from EFF's large word list (the list `gopass pwgen --xkcd` uses), six words by default, with the strength in bits; the settings choose which one and the number of words
+* A generated password can be copied and filled into the page's new-password fields before it is saved, so a sign-up form gets the same password that gopass stores
+* puente keeps a generated password for the site in the browser's memory until gopass stores it, for up to 24 hours: closing the popup no longer loses it, and the popup shows it again; "Discard" forgets it
+* gopass is sent the password instead of being asked to generate one, so plain gopass-jsonapi and pilar both work without a change
+
 ## 2.4.2 / 2026-12-10
 
 * puente reads the `autocomplete` attributes of a page: it fills the field marked `username` and the one marked `current-password`, and never fills a field marked `new-password`, so a sign-up or password change form no longer gets the entry's password

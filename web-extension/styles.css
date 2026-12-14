@@ -403,6 +403,21 @@ body {
     flex: 1;
 }
 
+.create .row {
+    flex-wrap: wrap;
+}
+
+/* The strength, the last action's result and how long a password is kept. */
+.create-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.create-note:empty {
+    display: none;
+}
+
 /* Basic-auth and passkey headers */
 
 #auth_login,

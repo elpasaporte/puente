@@ -55,6 +55,9 @@ describe('gopassbridge', () => {
         checkVersionMock = vi.fn().mockResolvedValue();
         vi.stubGlobal('checkVersion', checkVersionMock);
 
+        vi.stubGlobal('getPendingPassword', vi.fn().mockResolvedValue(undefined));
+        vi.stubGlobal('switchToCreateNewDialog', vi.fn().mockResolvedValue());
+
         gopassbridge = await import('../../web-extension/gopassbridge.js');
     });
 
@@ -152,6 +155,18 @@ describe('gopassbridge', () => {
             await gopassbridge.switchTab({ url: 'http://url.test', id: 'someid' });
             expect(searchMock.mock.calls).toEqual([]);
             expect(searchHostMock.mock.calls).toEqual([['url.test']]);
+        });
+
+        test('opens the create dialog when the site has a pending password', async () => {
+            global.getPendingPassword.mockResolvedValue({ password: 'generated', created: 0 });
+            await gopassbridge.switchTab({ url: 'http://url.test', id: 'someid' });
+            expect(global.getPendingPassword.mock.calls).toEqual([['url.test']]);
+            expect(global.switchToCreateNewDialog).toHaveBeenCalledTimes(1);
+        });
+
+        test('stays on the search without a pending password', async () => {
+            await gopassbridge.switchTab({ url: 'http://url.test', id: 'someid' });
+            expect(global.switchToCreateNewDialog).not.toHaveBeenCalled();
         });
 
         describe('handles authUrl query parameter', () => {
