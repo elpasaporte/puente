@@ -9,6 +9,33 @@ test('popup loads successfully', async ({ page }) => {
     await expect(page).toHaveTitle('Puente');
 });
 
+test('create a secret with a generated passphrase', async ({ page }) => {
+    const secretName = 'test-generated-secret';
+
+    const searchInput = page.locator('#search_input');
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill(secretName);
+    await expect(page.getByText(`no results for ${secretName}`)).toBeVisible();
+
+    await page.getByRole('button', { name: 'create new login entry' }).click();
+    await page.getByLabel('Name:', { exact: true }).fill(secretName);
+    await page.getByLabel('Passphrase from EFF’s word list').check();
+    await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+    // At least six words: t-shirt and yo-yo carry a dash of their own.
+    const passwordField = page.getByLabel('Password:');
+    await expect(passwordField).toHaveValue(/^[a-z]+(-[a-z]+){5,}$/);
+    const generated = await passwordField.inputValue();
+    await expect(page.getByText('Strength: about 78 bits')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(searchInput).toBeVisible();
+
+    // gopass stores the password the popup showed
+    const output = execSync(`gopass show -o ${secretName}`, { encoding: 'utf-8' });
+    expect(output).toBe(generated);
+});
+
 test('create a new secret', async ({ page }) => {
     const secretName = 'test-new-secret';
     const userName = 'test-user';
@@ -26,8 +53,7 @@ test('create a new secret', async ({ page }) => {
     await page.getByLabel('Name:', { exact: true }).fill(secretName);
     await page.getByLabel('Login / Username:').fill(userName);
 
-    // Uncheck Auto generate and fill password
-    await page.getByLabel('Auto generate').uncheck();
+    // Type the password instead of generating one
     await page.getByLabel('Password:').fill(password);
 
     // Click Create

@@ -101,14 +101,12 @@ describe('generator', () => {
             expect(browser.runtime.getURL).toHaveBeenCalledWith(generator.WORDLIST_PATH);
         });
 
-        test('joins the words with a dash', async () => {
-            const words = new Set(await generator.loadWordlist());
+        // Four words have a dash of their own (t-shirt, yo-yo), so the
+        // passphrase is matched word by word, not split on the dash.
+        test('joins six words with a dash', async () => {
+            const word = `(${(await generator.loadWordlist()).join('|')})`;
             const passphrase = await generator.generatePassphrase(6);
-            const parts = passphrase.split('-');
-            expect(parts).toHaveLength(6);
-            for (const part of parts) {
-                expect(words.has(part)).toBe(true);
-            }
+            expect(passphrase).toMatch(new RegExp(`^${word}(-${word}){5}$`));
         });
 
         test.each([0, 2.5])('refuses %s words', async (words) => {
