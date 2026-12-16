@@ -33,8 +33,8 @@ jobs:
         shell: bash
         run: |
           ref=$(cat tests/vectors/VECTORS_REF)
-          curl -fsSL "https://raw.githubusercontent.com/elpasaporte/formato/$ref/vectors/gopass-1.17.6.json" \
-            | cmp - tests/vectors/gopass-1.17.6.json
+          curl -fsSL "https://raw.githubusercontent.com/elpasaporte/formato/$ref/vectors/gopass-1.17.8.json" \
+            | cmp - tests/vectors/gopass-1.17.8.json
 
       - run: npm run lint:biome
 

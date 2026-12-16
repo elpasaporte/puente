@@ -1,8 +1,8 @@
 import { createHash, createPrivateKey, createPublicKey, verify } from 'node:crypto';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import vectors from '../vectors/gopass-1.17.6.json';
+import vectors from '../vectors/gopass-1.17.8.json';
 
-// formato's shared vectors: what gopass 1.17.6's own pkg/passkey makes.
+// formato's shared vectors: what gopass 1.17.8's own pkg/passkey makes.
 // VECTORS_REF names the formato commit; "pnpm vectors" updates both.
 const ORIGIN = 'https://example.com';
 const RP_ID = 'example.com';
@@ -87,7 +87,7 @@ test('the vectors hold every algorithm gopass makes', () => {
     expect(Object.keys(vectors).sort()).toEqual(['ES256', 'EdDSA', 'RS256']);
 });
 
-describe.each(Object.entries(vectors))('gopass 1.17.6 %s', (algorithm, vector) => {
+describe.each(Object.entries(vectors))('gopass 1.17.8 %s', (algorithm, vector) => {
     describe('passkey line', () => {
         test('holds the PKCS#8 and public keys of the vectors', () => {
             const passkey = readLine(vector.line);

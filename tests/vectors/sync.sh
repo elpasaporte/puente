@@ -6,7 +6,7 @@
 #   tests/vectors/sync.sh <commit>             the file downloaded from GitHub at that commit
 set -euo pipefail
 
-name=gopass-1.17.6.json
+name=gopass-1.17.8.json
 dest="$(cd "$(dirname "$0")" && pwd)"
 source=${1:?usage: pnpm vectors <formato checkout or commit>}
 
