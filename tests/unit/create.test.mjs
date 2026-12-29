@@ -255,18 +255,14 @@ describe('create', () => {
         });
     });
 
-    test.each([
-        'create_docreate',
-        'create_doabort',
-        'create_generate',
-        'create_copy',
-        'create_fill',
-        'create_discard',
-    ])('initCreate registers a click handler on %s', (id) => {
-        vi.spyOn(element(id), 'addEventListener');
-        create.initCreate();
-        expect(element(id).addEventListener).toHaveBeenCalledWith('click', expect.any(Function));
-    });
+    test.each(['create_docreate', 'create_doabort', 'create_generate', 'create_copy', 'create_fill', 'create_discard'])(
+        'initCreate registers a click handler on %s',
+        (id) => {
+            vi.spyOn(element(id), 'addEventListener');
+            create.initCreate();
+            expect(element(id).addEventListener).toHaveBeenCalledWith('click', expect.any(Function));
+        }
+    );
 
     test('initCreate registers a change handler on create_passphrase', () => {
         vi.spyOn(element('create_passphrase'), 'addEventListener');

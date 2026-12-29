@@ -230,14 +230,12 @@ describe('passkeyOriginFromSender', () => {
         expect(passkey.passkeyOriginFromSender(refused)).toBeNull();
     });
 
-    test.each([
-        'http://localhost:8080',
-        'http://app.localhost',
-        'http://127.0.0.1:3000',
-        'http://[::1]:3000',
-    ])('accepts the loopback origin %s', (origin) => {
-        expect(passkey.passkeyOriginFromSender({ ...sender, origin })).toBe(origin);
-    });
+    test.each(['http://localhost:8080', 'http://app.localhost', 'http://127.0.0.1:3000', 'http://[::1]:3000'])(
+        'accepts the loopback origin %s',
+        (origin) => {
+            expect(passkey.passkeyOriginFromSender({ ...sender, origin })).toBe(origin);
+        }
+    );
 });
 
 describe('passkeyOutcome', () => {
@@ -266,18 +264,16 @@ describe('passkeyOutcome', () => {
         });
     });
 
-    test.each([
-        'NotAllowedError',
-        'InvalidStateError',
-        'NotSupportedError',
-        'TypeError',
-    ])('passes only the name %s on', (name) => {
-        expect(passkey.passkeyOutcome({ error: 'secret details', error_name: name, fallback: false })).toEqual({
-            outcome: 'error',
-            name,
-        });
-        expect(showNotificationOnSetting).not.toHaveBeenCalled();
-    });
+    test.each(['NotAllowedError', 'InvalidStateError', 'NotSupportedError', 'TypeError'])(
+        'passes only the name %s on',
+        (name) => {
+            expect(passkey.passkeyOutcome({ error: 'secret details', error_name: name, fallback: false })).toEqual({
+                outcome: 'error',
+                name,
+            });
+            expect(showNotificationOnSetting).not.toHaveBeenCalled();
+        }
+    );
 
     test.each(['UnknownError', 'SecurityError'])('tells the user about %s', (name) => {
         expect(passkey.passkeyOutcome({ error: 'details', error_name: name })).toEqual({ outcome: 'error', name });
