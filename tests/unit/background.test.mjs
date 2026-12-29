@@ -102,19 +102,18 @@ describe('background', () => {
             }
         });
 
-        test.each([
-            'PASSKEY_CANDIDATES',
-            'PASSKEY_SELECT',
-            'PASSKEY_FALLBACK',
-        ])('passes %s from a tab to the passkey picker', async (type) => {
-            const message = { type, request: 'r' };
-            const url = 'chrome-extension://mock-id/passkey.html?request=r';
+        test.each(['PASSKEY_CANDIDATES', 'PASSKEY_SELECT', 'PASSKEY_FALLBACK'])(
+            'passes %s from a tab to the passkey picker',
+            async (type) => {
+                const message = { type, request: 'r' };
+                const url = 'chrome-extension://mock-id/passkey.html?request=r';
 
-            await expect(background.processMessageAndCatch(message, { tab: { id: 1 }, url })).resolves.toBe(
-                'picker answer'
-            );
-            expect(processPasskeyPickerMessageMock).toHaveBeenCalledWith(message, url);
-        });
+                await expect(background.processMessageAndCatch(message, { tab: { id: 1 }, url })).resolves.toBe(
+                    'picker answer'
+                );
+                expect(processPasskeyPickerMessageMock).toHaveBeenCalledWith(message, url);
+            }
+        );
 
         test('raises on unknown message types', async () => {
             expect.assertions(2);

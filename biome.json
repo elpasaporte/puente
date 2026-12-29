@@ -14,7 +14,8 @@
       "!tests/unit/login_pages",
       "!tests/vectors",
       "web-extension/**",
-      "!web-extension/vendor"
+      "!web-extension/vendor",
+      "!**/*.svg"
     ]
   },
   "formatter": {
@@ -25,7 +26,13 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
+      "performance": {
+        "useDomNodeTextContent": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
+      },
       "suspicious": {
         "noConsole": "off",
         "useStrictMode": "error"
