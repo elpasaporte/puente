@@ -5,3 +5,9 @@ overrides:
   multimatch>minimatch: ">=11.0.8"
   css-what: "^8.1.0"
   parse5: "^8.1.1"
+  # cheerio 1.2 (web-ext > addons-linter) asks for domutils 3. The patch puts
+  # back the domhandler exports that domutils 4 removed and css-select 5 calls.
+  # Drop both when cheerio moves to domutils 4.
+  domutils: "4.1.2"
+patchedDependencies:
+  domutils@4.1.2: patches/domutils@4.1.2.patch
