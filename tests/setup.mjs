@@ -17,6 +17,12 @@ beforeEach(() => {
             id: 'mock-id',
             connect: vi.fn(),
             connectNative: vi.fn(),
+            onInstalled: {
+                addListener: vi.fn(),
+            },
+            onStartup: {
+                addListener: vi.fn(),
+            },
             onConnect: {
                 addListener: vi.fn(),
                 removeListener: vi.fn(),

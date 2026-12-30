@@ -67,6 +67,12 @@ beforeEach(async () => {
     passkey = await import('../../web-extension/passkey-background.js');
 });
 
+const ids = ['gopassbridge-passkey-page', 'gopassbridge-passkey-content'];
+
+function registered(...scriptIds) {
+    browser.scripting.getRegisteredContentScripts.mockResolvedValue(scriptIds.map((id) => ({ id })));
+}
+
 describe('initPasskeys', () => {
     test('listens for passkey ports', () => {
         passkey.initPasskeys();
@@ -95,15 +101,39 @@ describe('initPasskeys', () => {
         await flush();
         expect(browser.scripting.getRegisteredContentScripts).toHaveBeenCalledTimes(1);
     });
+
+    test('registers missing content scripts when the browser starts', async () => {
+        passkey.initPasskeys();
+        await flush();
+        browser.scripting.registerContentScripts.mockClear();
+
+        browser.runtime.onStartup.addListener.mock.calls[0][0]();
+        await flush();
+        expect(browser.scripting.registerContentScripts).toHaveBeenCalledTimes(1);
+    });
+
+    test('replaces the content scripts after an update', async () => {
+        registered(...ids);
+        passkey.initPasskeys();
+        await flush();
+        expect(browser.scripting.registerContentScripts).not.toHaveBeenCalled();
+
+        browser.runtime.onInstalled.addListener.mock.calls[0][0]({ reason: 'update' });
+        await flush();
+        expect(browser.scripting.unregisterContentScripts).toHaveBeenCalledWith({ ids });
+        expect(browser.scripting.registerContentScripts).toHaveBeenCalledTimes(1);
+    });
+
+    test('registers nothing after an update when the setting is off', async () => {
+        settings = { passkeys: false };
+        passkey.initPasskeys();
+        browser.runtime.onInstalled.addListener.mock.calls[0][0]({ reason: 'update' });
+        await flush();
+        expect(browser.scripting.registerContentScripts).not.toHaveBeenCalled();
+    });
 });
 
 describe('syncPasskeyScripts', () => {
-    const ids = ['gopassbridge-passkey-page', 'gopassbridge-passkey-content'];
-
-    function registered(...scriptIds) {
-        browser.scripting.getRegisteredContentScripts.mockResolvedValue(scriptIds.map((id) => ({ id })));
-    }
-
     test('registers both scripts at document_start in the top frame', async () => {
         await passkey.syncPasskeyScripts();
 
@@ -113,7 +143,7 @@ describe('syncPasskeyScripts', () => {
             matches: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
             runAt: 'document_start',
             allFrames: false,
-            persistAcrossSessions: false,
+            persistAcrossSessions: true,
         };
         expect(browser.scripting.registerContentScripts).toHaveBeenCalledWith([
             { id: ids[0], js: ['passkey-page.js'], world: 'MAIN', ...common },

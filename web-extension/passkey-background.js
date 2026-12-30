@@ -34,7 +34,9 @@ const PASSKEY_SCRIPTS = [
     matches: ['https://*/*', 'http://localhost/*', 'http://127.0.0.1/*'],
     runAt: 'document_start',
     allFrames: false,
-    persistAcrossSessions: false,
+    // Chrome starts the service worker only for an event, so the scripts have
+    // to outlive the browser session on their own.
+    persistAcrossSessions: true,
 }));
 
 // The ceremony in progress. There is only one at a time, so that a page can
@@ -296,12 +298,12 @@ function onPasskeyConnect(port) {
     port.onMessage.addListener(onMessage);
 }
 
-function _syncPasskeyScripts() {
+function _syncPasskeyScripts(replace) {
     const ids = PASSKEY_SCRIPTS.map((script) => script.id);
     return Promise.all([getSettings(), browser.scripting.getRegisteredContentScripts({ ids })]).then(
         ([settings, registered]) => {
             const enabled = !!settings.passkeys;
-            if (registered.length === (enabled ? ids.length : 0)) {
+            if (!replace && registered.length === (enabled ? ids.length : 0)) {
                 return;
             }
             const unregistered = registered.length
@@ -320,9 +322,10 @@ let passkeyScriptsSynced = Promise.resolve();
 
 // Registers the content scripts that catch the WebAuthn calls of pages if
 // passkeys are enabled, and removes them otherwise. Nothing runs in a page
-// while the setting is off.
-function syncPasskeyScripts() {
-    passkeyScriptsSynced = passkeyScriptsSynced.then(_syncPasskeyScripts).catch(logError);
+// while the setting is off. With replace, scripts that are registered already
+// are registered again, in case their definition changed.
+function syncPasskeyScripts({ replace = false } = {}) {
+    passkeyScriptsSynced = passkeyScriptsSynced.then(() => _syncPasskeyScripts(replace)).catch(logError);
     return passkeyScriptsSynced;
 }
 
@@ -332,9 +335,20 @@ function _onSettingsChanged(changes, areaName) {
     }
 }
 
+// An update of the extension can change the definition of the scripts.
+function _onInstalled() {
+    syncPasskeyScripts({ replace: true });
+}
+
+function _onStartup() {
+    syncPasskeyScripts();
+}
+
 function initPasskeys() {
     browser.runtime.onConnect.addListener(onPasskeyConnect);
     browser.storage.onChanged.addListener(_onSettingsChanged);
+    browser.runtime.onInstalled.addListener(_onInstalled);
+    browser.runtime.onStartup.addListener(_onStartup);
     syncPasskeyScripts();
 }
 

@@ -4,6 +4,7 @@
 * A generated password can be copied and filled into the page's new-password fields before it is saved, so a sign-up form gets the same password that gopass stores
 * puente keeps a generated password for the site in the browser's memory until gopass stores it, for up to 24 hours: closing the popup no longer loses it, and the popup shows it again; "Discard" forgets it
 * gopass is sent the password instead of being asked to generate one, so plain gopass-jsonapi and pilar both work without a change
+* Passkeys keep working in Chrome after a browser restart; before, they stopped until the popup was opened (#2)
 
 ## 2.4.2 / 2026-12-10
 
