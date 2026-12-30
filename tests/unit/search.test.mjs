@@ -614,10 +614,31 @@ describe('search method', () => {
             expect(plainFolderIcon).toHaveBeenCalledTimes(1);
             expect(buttons[1].lastChild.textContent).toBe('1');
             expect(document.getElementById('results').children.length).toBe(2);
+        });
 
+        test('opens a folder with a plain text query and shows only its entries', async () => {
+            sendNativeAppMessage.mockResolvedValueOnce(['aws/a', 'aws\\b', 'old/aws/c']);
+            await search.showFolders();
+            const openFolder = createButtonWithCallback.mock.calls[0][1];
+            createButtonWithCallback.mockClear();
+
+            sendNativeAppMessage.mockResolvedValueOnce(['aws/a', 'aws\\b', 'old/aws/c']);
+            await openFolder();
+
+            expect(sendNativeAppMessage).toHaveBeenLastCalledWith({ type: 'query', query: 'aws/' });
+            expect(document.getElementById('search_input').value).toBe('aws/');
+            const logins = createButtonWithCallback.mock.calls
+                .map(([attributes]) => attributes)
+                .filter(({ className }) => className.startsWith('login') && !className.includes('createlogin'));
+            expect(logins.map(({ textContent }) => textContent)).toEqual(['aws/a', 'aws\\b']);
+        });
+
+        test('shows an error of the host when a folder is opened', async () => {
             sendNativeAppMessage.mockResolvedValueOnce(['aws/a']);
+            await search.showFolders();
+            sendNativeAppMessage.mockResolvedValueOnce({ error: 'no store' });
             await createButtonWithCallback.mock.calls[0][1]();
-            expect(document.getElementById('search_input').value).toBe('^aws/');
+            expect(setStatusText).toHaveBeenCalledWith('no store');
         });
 
         test('shows an error of the host', async () => {

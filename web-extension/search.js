@@ -35,11 +35,11 @@ function _onSearchInputEvent() {
     }
 }
 
-function _queueSearch(term, queryHost) {
+function _queueSearch(term, queryHost, folder) {
     console.log(`You type fast, queuing search for ${term}`);
     queuedSearch = () => {
         console.log(`Starting search for ${term}`);
-        return _doSearch(term, queryHost);
+        return _doSearch(term, queryHost, folder);
     };
     return searching.then(() => {
         if (queuedSearch) {
@@ -52,14 +52,14 @@ function _queueSearch(term, queryHost) {
     });
 }
 
-function _doSearch(term, queryHost) {
+function _doSearch(term, queryHost, folder) {
     if (!term) {
         console.log('Will not search for empty string');
         return Promise.resolve();
     }
 
     if (searching) {
-        return _queueSearch(term, queryHost);
+        return _queueSearch(term, queryHost, folder);
     }
 
     searchTerm = term;
@@ -71,7 +71,10 @@ function _doSearch(term, queryHost) {
         };
         message[queryHost ? 'host' : 'query'] = term;
         return Promise.all([sendNativeAppMessage(message), loadFolderIcons()])
-            .then(([result]) => _onSearchResults(result, queryHost), logAndDisplayError)
+            .then(
+                ([result]) => _onSearchResults(folder ? _onlyInFolder(result, folder) : result, queryHost),
+                logAndDisplayError
+            )
             .then(resolve, reject);
     });
     return searching;
@@ -82,6 +85,22 @@ function search(term) {
 
     console.log(`Searching for string ${term}`);
     return _doSearch(term);
+}
+
+// The host matches a query as plain text anywhere in the name, so a folder's
+// search also returns folders of the same name further down.
+function searchFolder(folder) {
+    document.getElementById('search_input').value = `${folder}/`;
+
+    console.log(`Searching for folder ${folder}`);
+    return _doSearch(`${folder}/`, false, folder);
+}
+
+function _onlyInFolder(response, folder) {
+    if (response.error) {
+        return response;
+    }
+    return response.filter((entry) => entry.replace(/\\/g, '/').startsWith(`${folder}/`));
 }
 
 function searchHost(host) {
@@ -309,7 +328,7 @@ function _displayFolders(entries) {
         .forEach((folder) => {
             const button = createButtonWithCallback(
                 { className: 'login folder has-folder-icon', textContent: folder },
-                () => search(`^${folder}/`)
+                () => searchFolder(folder)
             );
             button.prepend(folderIconFor(`${folder}/`) || plainFolderIcon());
             const count = document.createElement('span');
