@@ -1,4 +1,4 @@
-## Unreleased
+## 2.5.0 / 2026-12-30
 
 * puente generates new passwords itself: random characters, or a passphrase from EFF's large word list (the list `gopass pwgen --xkcd` uses), six words by default, with the strength in bits; the settings choose which one and the number of words
 * A generated password can be copied and filled into the page's new-password fields before it is saved, so a sign-up form gets the same password that gopass stores
